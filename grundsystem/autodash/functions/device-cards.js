@@ -58,6 +58,9 @@ FHEM.cards = {
 // Eigene Gerätetypen rufen diese beiden noch auf.
 const aliasEditBtn=()=>'', adminConfigBtn=()=>'';
 
+// Zeitstempel aus FHEM als Abstand zu jetzt: "vor 5 Min.", "gestern"
+const alterText=z=>{ const t=Date.parse(String(z||'').replace(' ','T')); if(!t) return ''; const m=Math.max(0,Math.round((Date.now()-t)/60000)); return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:m<2880?'gestern':m<60*24*60?`vor ${Math.round(m/1440)} Tagen`:new Date(t).toLocaleDateString('de-DE'); };
+
 // Farbe je Temperatur: kalt=blau, angenehm=grün, warm=orange, heiß=rot
 function tempColor(t){
   if(t<=16) return '#5B9BD5';

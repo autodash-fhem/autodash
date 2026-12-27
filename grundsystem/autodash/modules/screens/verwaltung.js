@@ -242,7 +242,8 @@ const gvTyp=d=>{ const t=detectNaturalType(d); return {thermostat:'Heizung',shut
 // WLAN-Geräte mit Batterie schlafen zwischen den Messungen und melden sich dafür jedes
 // Mal ab. "offline" ist bei ihnen normal; gestört sind sie erst, wenn lange nichts kommt.
 const GV_SCHLAF=/shelly(plus)?(ht|flood|smoke|dw|motion|trv|button)/i;
-const gvSchlaeft=d=>/^(MQTT2?_DEVICE|Shelly)$/.test(d.Internals?.TYPE||'')&&(GV_SCHLAF.test([d.Internals.NAME,d.Internals.DEF,d.Attributes?.readingList].join(' '))||Object.keys(d.Readings||{}).some(k=>/^(params_devicepower_0_)?battery(Percent|_percent|_V)?$/.test(k)));
+// EnOcean-Fühler funken von selbst regelmäßig, auch sie gelten nach einem Tag Stille als gestört.
+const gvSchlaeft=d=>d.Internals?.TYPE==='EnOcean'?/sensor|roomCtrl/i.test(d.Attributes?.subType||''):/^(MQTT2?_DEVICE|Shelly)$/.test(d.Internals?.TYPE||'')&&(GV_SCHLAF.test([d.Internals.NAME,d.Internals.DEF,d.Attributes?.readingList].join(' '))||Object.keys(d.Readings||{}).some(k=>/^(params_devicepower_0_)?battery(Percent|_percent|_V)?$/.test(k)));
 const gvStumm=d=>{ const t=Math.max(0,...Object.values(d.Readings||{}).map(r=>Date.parse(String(r.Time||'').replace(' ','T'))||0)); return t?(Date.now()-t)/36e5:0; };
 function gvProblem(d){
   const r=d.Readings||{}, w=k=>String(r[k]?.Value??''), b=parseFloat(w('batteryPercent')||w('params_devicepower_0_battery_percent')||w('battery_percent')||'NaN');

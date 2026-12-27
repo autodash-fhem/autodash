@@ -1,78 +1,31 @@
-// Geräteklasse für EnOcean-Wandthermostate/Raumsensoren (z.B. EEP A5-10-xx,
-// SUBTYPE roomSensorControl.*). Diese Geräte senden nur Werte an FHEM,
-// nehmen aber selbst keine Befehle entgegen — es gibt daher bewusst KEINE
-// Steuer-Buttons (kein Auto/Manuell, kein Tag/Nacht, kein Wochenplan-Link),
-// nur eine reine Anzeige.
-//
-// Erkennung: TYPE=EnOcean UND Gerätename deutet auf Thermostat/Raumsensor
-// hin (z.B. "Wandthermostat.1"). Eine zuverlässigere Erkennung über das
-// EEP-Profil (Attribut "eep", z.B. "A5-10-02") ist mit der aktuellen
-// Modul-Schnittstelle nicht möglich, da "match" nur TYPE/MODEL/SUBTYPE aus
-// den FHEM-Internals plus den Gerätenamen sieht, keine Attribute. Falls bei
-// dir andere Namensmuster üblich sind, unten in "match" ergänzen.
-//
-// Solltemperatur: EnOcean-Profile wie A5-10-xx liefern die Solltemperatur
-// oft nur als Rohwert (0..255), dessen Umrechnung in °C von der
-// geräteindividuellen Kalibrierung beim Teach-in abhängt — das kann dieses
-// Modul nicht pauschal richtig raten. Stattdessen wird das Reading benutzt,
-// das unter Einstellungen → Gerät → Konfiguration → "Temperatur-Readings"
-// hinterlegt ist (z.B. ein eigenes userReadings-Feld in FHEM, das die
-// Umrechnung schon korrekt vornimmt). Ohne diese Zuordnung zeigt die Karte
-// "– nicht konfiguriert –" statt eines möglicherweise falschen Rohwerts.
-FHEM.registerDeviceType({
-  type: 'enocean_thermostat',
-  label: 'EnOcean-Thermostat (nur lesend)',
-  icon: 'ti-temperature',
-  order: 5, // NIEDRIGER als der generische Thermostat (order 10): spezifischere
-            // Typen müssen vor generischen geprüft werden, sonst gewinnt der
-            // generische Typ zuerst, da "Wandthermostat" auch dessen Regex trifft
-  match(hay) {
-    return /EnOcean/i.test(hay) && /thermostat|raumsensor|raumfühler|wandthermostat/i.test(hay);
-  },
-  renderCard(dev, ctx) {
-    const { name, alias, icon, st } = ctx;
-    const cfg = (typeof S !== 'undefined' && S.deviceConfig) ? S.deviceConfig[name] : null;
-
-    const actual = (cfg?.actualReading && st[cfg.actualReading] !== undefined)
-      ? parseFloat(st[cfg.actualReading])
-      : parseFloat(st.temperature ?? st.Temperatur ?? 'NaN');
-
-    const targetConfigured = !!(cfg?.targetReading && st[cfg.targetReading] !== undefined);
-    const target = targetConfigured ? parseFloat(st[cfg.targetReading]) : NaN;
-
-    const MIN_T = 10, MAX_T = 30;
-    const pct = isNaN(actual) ? 0 : Math.max(0, Math.min(100, (actual - MIN_T) / (MAX_T - MIN_T) * 100));
-    const barColor = isNaN(actual) ? 'var(--s3)' : tempColor(actual);
-    const targetPct = isNaN(target) ? null : Math.max(0, Math.min(100, (target - MIN_T) / (MAX_T - MIN_T) * 100));
-
-    return `<div class="dev-card">
-      <div class="card-head">
-        <div class="card-name">
-          <i class="ti ${icon}" aria-hidden="true"></i>${alias}${aliasEditBtn(name)}
-        </div>
-        <div style="display:flex;align-items:center;gap:6px">
-          ${adminConfigBtn(name)}
-          <div class="card-val">${isNaN(actual)?'–':actual.toFixed(1).replace('.',',')}°</div>
-        </div>
-      </div>
-      <div class="temp-bar-wrap">
-        <div class="temp-bar-track">
-          <div class="temp-bar-fill" style="width:${pct.toFixed(1)}%;background:${barColor}"></div>
-          ${targetPct!==null?`<div class="temp-bar-target" style="left:${targetPct.toFixed(1)}%"></div>`:''}
-        </div>
-        <div class="temp-bar-labels">
-          <span>${MIN_T}°</span>
-          <span style="color:var(--t3);font-size:11px">
-            ${targetConfigured
-              ? `Ziel <span style="color:var(--a2);font-weight:500">${isNaN(target)?'–':target.toFixed(1).replace('.',',')+'°'}</span>`
-              : `<span style="cursor:pointer;text-decoration:underline" onclick="openDeviceConfig('${name}')">Ziel-Reading nicht konfiguriert</span>`}
-          </span>
-          <span>${MAX_T}°</span>
-        </div>
-      </div>
-      <p class="hint" style="margin-top:.5rem;font-size:11px">
-        <i class="ti ti-info-circle" style="margin-right:4px"></i>EnOcean-Gerät — nur lesbar, keine Steuerung über das Dashboard möglich.
-      </p>
-    </div>`;
+// EnOcean-Raumfühler an der Wand, mit oder ohne Drehknopf (EEP A5-10-xx und Verwandte).
+// Sie senden nur, nehmen also keine Befehle an. FHEM zeigt den letzten Wert für immer an;
+// deshalb steht auf der Karte, wann der Fühler zuletzt gefunkt hat.
+// Erkannt am FHEM-Modul und am Gerätenamen ("Wandthermostat.1").
+(()=>{
+  const ALT=24; // Stunden ohne Funk, danach gilt der Wert als überholt
+  const zahl=(v,von,bis)=>{ const x=parseFloat(v); return x>=von&&x<=bis?x:NaN; };
+  // Wunschtemperatur: vom Nutzer zugeordnet, vom Modul umgerechnet oder ein eigenes
+  // userReading, das den Rohwert "setpoint" umrechnet. Sonst bleibt nur die Stellung des Knopfs.
+  function wunsch(dev,st){
+    const eigen=[...(dev.Attributes?.userReadings||'').matchAll(/([\w.-]+)(?::\S+)?\s*(?:[a-z]+\s*)?\{([^{}]*)\}/g)].filter(m=>/["']setpoint["']/.test(m[2])).map(m=>m[1]);
+    for(const r of [S.deviceConfig?.[dev.Internals.NAME]?.targetReading,'setpointTemp','setpointScaled',...eigen]) if(r){ const x=zahl(st[r],4,40); if(!isNaN(x)) return {grad:x}; }
+    const x=zahl(st.setpoint,0,255); return isNaN(x)?{}:{knopf:Math.round(x/2.55)};
   }
-});
+  FHEM.registerDeviceType({
+    type:'enocean_thermostat', label:'Wandthermostat', icon:'ti-temperature',
+    order:5, // vor dem allgemeinen Thermostat, dessen Muster den Namen auch trifft
+    match:hay=>/EnOcean/i.test(hay)&&/thermostat|raumsensor|raumfühler/i.test(hay),
+    renderCard(dev,{name,alias,icon,st}){
+      const cfg=S.deviceConfig?.[name], feld=[cfg?.actualReading,'temperature','Temperatur'].find(r=>r&&!isNaN(parseFloat(st[r]))), ist=feld?parseFloat(st[feld]):NaN;
+      const w=wunsch(dev,st), zeit=dev.Readings?.[feld]?.Time||'', her=alterText(zeit), alt=!!zeit&&(Date.now()-Date.parse(zeit.replace(' ','T')))/36e5>ALT;
+      const grad=x=>x.toFixed(1).replace('.',',')+'°', ort=x=>Math.max(0,Math.min(100,(x-10)*5)).toFixed(1)+'%';
+      return `<div class="dev-card${alt?' wt-alt':''}">
+        <div class="card-head"><div class="card-name"><i class="ti ${icon}" aria-hidden="true"></i>${alias}</div><div class="card-val">${isNaN(ist)?'–':grad(ist)}</div></div>
+        <div class="temp-bar-wrap" aria-hidden="true"><div class="temp-bar-track"><div class="temp-bar-fill" style="width:${isNaN(ist)?0:ort(ist)};${alt?'':`background:${tempColor(ist)}`}"></div>${w.grad?`<div class="temp-bar-target" style="left:${ort(w.grad)}"></div>`:''}</div></div>
+        <dl class="wt-werte">${w.grad?`<div><dt>Wunsch am Drehknopf</dt><dd>${grad(w.grad)}</dd></div>`:w.knopf!==undefined?`<div><dt>Drehknopf</dt><dd>${w.knopf} %</dd></div>`:''}<div><dt>Zuletzt gemeldet</dt><dd>${her||'noch nie'}</dd></div></dl>
+        ${alt?`<p class="wt-hinweis">${bIcon('ti-alert-triangle')}<span>Kein aktueller Wert. Oft hilft mehr Licht oder eine neue Batterie.</span></p>`:''}
+      </div>`;
+    }
+  });
+})();

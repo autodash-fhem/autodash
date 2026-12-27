@@ -136,3 +136,7 @@ label.field-label{display:block}.b-zeile input[type=checkbox]{width:23px;height:
 
 #nv-knopf{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);box-sizing:border-box;padding:7px 7px 7px 18px;border-radius:30px;background:var(--auf-cont);color:var(--cont);font:500 15px var(--font);box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap}#nv-knopf>i{font-size:20px}#nv-knopf button{height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--cont);color:var(--auf-cont);font:600 15px var(--font);cursor:pointer}#nv-knopf button.zu{width:44px;padding:0;margin-left:-6px;background:none;color:inherit}
 @media(max-width:370px){#nv-knopf>i{display:none}#nv-knopf{font-size:14px;gap:8px}#nv-knopf button{padding:0 14px}}
+
+/* Wandthermostat */
+.wt-werte{margin:10px 0 0;display:grid;gap:6px}.wt-werte>div{display:flex;justify-content:space-between;gap:12px;font-size:14px}.wt-werte dt{color:var(--t2)}.wt-werte dd{margin:0;font-weight:550;text-align:right}
+#app .wt-alt .card-val{color:var(--t3);background:none}.wt-alt .temp-bar-fill{background:var(--t3);opacity:.45}.wt-hinweis{display:flex;gap:8px;margin:10px 0 0;font-size:14px;line-height:1.35;color:var(--t1)}

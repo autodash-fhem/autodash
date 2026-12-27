@@ -29,7 +29,7 @@ const TE_ATTR={alias:'Anzeigename',room:'FHEM-Raum',group:'Gruppe',icon:'Symbol 
 const TE_ANZEIGE=/^(alias|room|group|icon|comment|webCmd.*|devState.*|cmdIcon|sortby|stateFormat|widgetOverride)$/;
 const TE_INTERN={TYPE:'FHEM-Modul',NAME:'FHEM-Name',STATE:'Zustand',addr:'Funkadresse',type:'Bauart',IODev:'Funkt über',LASTInputDev:'Zuletzt gehört von',MSGCNT:'Empfangene Nachrichten',DeviceName:'Anschluss',PARTIAL:'',VERSION:'Version',CUL_MSGCNT:'Nachrichten am Stick',sq:'Wartende Nachrichten',cul_dev:'Sendet über',IP:'IP-Adresse',model:'Modell',CFGFN:'Eingetragen in Datei'};
 
-const teAlter=z=>{ const t=Date.parse(String(z||'').replace(' ','T')); if(!t) return ''; const m=Math.max(0,Math.round((Date.now()-t)/60000)); return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:m<2880?'gestern':m<60*24*60?`vor ${Math.round(m/1440)} Tagen`:new Date(t).toLocaleDateString('de-DE'); };
+const teAlter=alterText; // functions/device-cards.js
 const teName=(l,k)=>{ const i=l.findIndex(x=>x[0].test(k)); return i<0?null:{i,name:l[i][1],e:l[i][2]||''}; };
 const teZahl=(v,e)=>/^-?\d+([.,]\d+)?$/.test(String(v).trim())&&e?`${String(v).trim().replace('.',',')} ${e}`:String(v);
 const teTrifft=(...t)=>{ const q=TE.suche.toLowerCase().trim(); return !q||t.join(' ').toLowerCase().includes(q); };
