@@ -1,0 +1,16 @@
+{
+ "id": "autodash",
+ "name": "AutoDash",
+ "short_name": "AutoDash",
+ "lang": "de",
+ "start_url": "index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F7F1E8",
+ "theme_color": "#F7F1E8",
+ "icons": [
+  {"src": "symbole/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "symbole/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "symbole/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}

@@ -1,0 +1,7 @@
+dist/
+__pycache__/
+.DS_Store
+# gehört nie ins Repo: Passwörter, Standort, Gerätenamen
+fhem.cfg*
+*.save
+.hausnamen

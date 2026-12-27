@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoDash von unterwegs</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--w:#F7F1E8;--s:#FFF;--s2:#FAF4EC;--br:rgba(160,110,60,.2);--br2:rgba(160,110,60,.4);--a:#A8642A;--a2:#8A5528;--a4:#FBF5EE;--t1:#2C1F10;--t2:#6E5030;--ok:#2F6B3A;--okb:#EEF8EF;--err:#8A3A20;--errb:#FDEEE8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--w:#1C1409;--s:#2A1E0F;--s2:#342614;--br:rgba(200,150,80,.2);--br2:rgba(200,150,80,.4);--a:#B06C30;--a2:#E8C080;--a4:#2E1C0A;--t1:#F5E8D0;--t2:#C8A070;--ok:#A5D6AC;--okb:#16301B;--err:#F0B098;--errb:#3A1808;color-scheme:dark}}
+body{background:var(--w);color:var(--t1);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+main{max-width:520px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+.weg{display:flex;gap:6px;margin-bottom:1.75rem}.weg i{flex:1;height:4px;border-radius:2px;background:var(--br)}.weg i.an{background:var(--a)}
+h1{font-size:24px;line-height:1.25;margin-bottom:.5rem;text-wrap:balance}h1:focus{outline:none}
+p{color:var(--t2);margin-bottom:1rem}
+.karte{background:var(--s);border:1px solid var(--br);border-radius:16px;padding:.25rem 1rem;margin-bottom:1rem}
+.zeile{display:flex;align-items:center;gap:12px;padding:.8rem 0;border-top:1px solid var(--br)}.zeile:first-child{border-top:0}
+.zeile>div{flex:1;min-width:0;overflow-wrap:anywhere}.zeile b{font-weight:600;display:block}.zeile small{font-size:14px;color:var(--t2);display:block}
+.marke{font-size:14px;font-weight:600;white-space:nowrap;color:var(--ok)}.marke.nein{color:var(--err)}.marke.grau{color:var(--t2);font-weight:400}
+label.feld{display:block;font-size:14px;font-weight:600;margin-bottom:.35rem}
+input[type=text],input[type=password],input[type=number]{width:100%;height:48px;padding:0 14px;border:1px solid var(--br2);border-radius:10px;background:var(--s);color:var(--t1);font:inherit;margin-bottom:1rem}
+.neben{display:flex;gap:8px;align-items:flex-start}.neben>*{flex:1}.neben>button{flex:0 0 auto;width:auto}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;cursor:pointer;width:100%;padding:0 18px}
+.haupt{background:var(--a);border:0;color:#fff}.neb{background:transparent;border:1px solid var(--br2);color:var(--a2)}
+button:disabled{opacity:.45;cursor:default}
+.fuss{display:flex;gap:8px;margin-top:1.5rem}.fuss .neb{flex:0 0 auto;width:auto}
+.info{border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem;font-size:15px;background:var(--a4);border:1px solid var(--br);overflow-wrap:anywhere}
+.info.err{background:var(--errb);color:var(--err);border-color:currentColor}.info.ok{background:var(--okb);color:var(--ok);border-color:currentColor}
+.wahl{display:flex;gap:12px;align-items:flex-start;background:var(--s);border:1px solid var(--br);border-radius:12px;padding:.9rem 1rem;margin-bottom:.6rem;cursor:pointer}
+.wahl:has(input:checked){border-color:var(--a)}.wahl input{width:20px;height:20px;margin-top:2px;accent-color:var(--a);flex-shrink:0}.wahl b{display:block;font-weight:600}.wahl small{font-size:14px;color:var(--t2);display:block}
+.ort{display:block;text-align:left;background:var(--s);border:1px solid var(--br);color:var(--t1);font-weight:400;margin-bottom:.4rem;min-height:46px}.ort[aria-pressed=true]{border-color:var(--a);font-weight:600}
+details{margin-bottom:1rem}summary{cursor:pointer;color:var(--a2);font-size:15px;padding:.5rem 0}
+pre{background:var(--s2);border:1px solid var(--br);border-radius:10px;padding:.75rem;font-size:12px;line-height:1.45;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--t2)}
+.zeile>.dreh{flex:none}.dreh{width:18px;height:18px;border:2px solid var(--br2);border-top-color:var(--a);border-radius:50%;animation:d 1s linear infinite}@keyframes d{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.dreh{animation-duration:4s}}
+:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+a.haupt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600}
+.knapp{width:auto;min-height:44px;padding:0 14px;font-size:14px;flex:none}
+.wert{display:flex;gap:8px;align-items:center;margin-bottom:.6rem}.wert code{flex:1;min-width:0;background:var(--s2);border:1px solid var(--br);border-radius:10px;padding:.65rem .75rem;font-size:14px;overflow-wrap:anywhere}
+ol{list-style:none;counter-reset:n;margin-bottom:1rem}ol li{counter-increment:n;display:flex;gap:12px;margin-bottom:.7rem}ol li::before{content:counter(n);flex:none;width:26px;height:26px;border-radius:50%;background:var(--a4);border:1px solid var(--br);display:grid;place-items:center;font-size:14px;font-weight:600}
+ol li>span{flex:1;min-width:0;overflow-wrap:anywhere}h2{font-size:17px;margin:1.25rem 0 .6rem}.unter{padding:.25rem 0 .4rem}.stapel{display:grid;gap:8px;margin-top:1rem}
+.warn{border-color:var(--err);color:var(--err);background:var(--errb)}
+</style>
+</head>
+<body><main id="m"></main>
+<script>
+const ANGEMELDET="__ANGEMELDET__", m=document.getElementById('m');
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let sys=null, schritt=0, fehler='', arbeit='';
+const w={host:'',dArt:'strato',dUser:'',dPw:'',dUrl:'',dToken:'',zArt:'desec',zone:'',zToken:'',name:'',passwort:'',passwort2:'',port:'8443',bedingungen:false};
+async function api(pfad,daten){
+  let r; try{ r=await fetch('/api/'+pfad,daten?{method:'POST',headers:{'Content-Type':'application/json','X-AutoDash':'1'},body:JSON.stringify(daten)}:{}); }catch(e){ throw new Error('Der Assistent antwortet nicht mehr. Starte ihn auf dem Server mit demselben Befehl neu.'); }
+  const d=await r.json(); if(!r.ok) throw new Error(d.fehler||'Fehler '+r.status); return d;
+}
+const alles=()=>({host:w.host,port:w.port,name:w.name,passwort:w.passwort,bedingungen:w.bedingungen,dyndns:{art:w.dArt,user:w.dUser,passwort:w.dPw,url:w.dUrl,token:w.dToken},zertifikat:{art:w.zArt,zone:w.zone,token:w.zToken}});
+const seiten=()=>[sPruefen,sAdresse,...(w.dArt==='duckdns'?[]:[sZertifikat]),sPerson,sPort];
+const feld=(k,titel,typ='text',mehr='')=>`<label class="feld" for="f-${k}">${titel}</label><input id="f-${k}" type="${typ}" value="${E(w[k])}" oninput="w.${k}=this.value" ${typ==='text'?'autocapitalize="none" spellcheck="false" autocomplete="off"':''} ${mehr}>`;
+const wahl=(an,js,t,s,gr)=>`<label class="wahl"><input type="radio" name="${gr}" ${an?'checked':''} onchange="${js}"><span><b>${t}</b><small>${s}</small></span></label>`;
+const wert=t=>`<div class="wert"><code>${E(t)}</code><button class="neb knapp" onclick="kopiere(this)">Kopieren</button></div>`;
+const extern=(u,t)=>`<a href="${u}" target="_blank" rel="noopener noreferrer" style="color:var(--a2)">${t}</a>`;
+function kopiere(b){ const c=b.previousElementSibling, a=document.createRange(); a.selectNodeContents(c); const s=getSelection(); s.removeAllRanges(); s.addRange(a); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} b.textContent=ok?'Kopiert':'Markiert'; }
+function zeig(){
+  const l=seiten();
+  m.innerHTML=`<div class="weg" role="img" aria-label="Schritt ${schritt+1} von ${l.length}">${l.map((_,i)=>`<i class="${i<=schritt?'an':''}"></i>`).join('')}</div>`+l[schritt]()+(fehler?`<div class="info err" role="alert">${E(fehler)}</div>`:'')+(arbeit?`<div class="info" role="status">${arbeit}</div>`:'')+
+  `<div class="fuss">${schritt?`<button class="neb" ${arbeit?'disabled':''} onclick="geh(-1)">Zurück</button>`:''}<button class="haupt" ${arbeit||(!schritt&&!sys.bereit)?'disabled':''} onclick="${schritt===l.length-1?'start()':'geh(1)'}">${schritt===l.length-1?'Jetzt einrichten':schritt&&PRUEFE[l[schritt].name]?'Prüfen und weiter':'Weiter'}</button></div>`;
+  if(fehler) m.querySelector('.err').scrollIntoView({block:'nearest'});
+}
+const PRUEFE={
+  sAdresse:async()=>{ const r=await api('adresse',alles()); w.v6=r.v6; },
+  sZertifikat:()=>api('eintrag',alles())
+};
+const WARTE={sAdresse:'Die Adresse wird gemeldet und geprüft. Das kann bis zu einer Minute dauern.',sZertifikat:'Der Eintrag wird geprüft …'};
+async function geh(r){
+  fehler='';
+  if(r>0){
+    const n=seiten()[schritt].name;
+    if(n==='sPerson'&&(w.passwort||!sys.da.host)){
+      if(!w.name.trim()) fehler='Gib einen Namen ein.'; else if(w.passwort.length<12) fehler='Das Passwort braucht mindestens 12 Zeichen.'; else if(w.passwort!==w.passwort2) fehler='Die beiden Passwörter sind verschieden.';
+      w.name=w.name.trim(); if(fehler) return zeig();
+    }
+    if(PRUEFE[n]){ arbeit=WARTE[n]; zeig(); try{ await PRUEFE[n](); }catch(e){ fehler=e.message; } arbeit=''; if(fehler) return zeig(); }
+  }
+  schritt+=r; zeig(); oben();
+}
+function oben(){ scrollTo(0,0); const h=m.querySelector('h1'); if(h){ h.tabIndex=-1; h.focus({preventScroll:true}); } }
+const punkte=l=>`<div class="karte">${l.map(p=>`<div class="zeile"><div><b>${E(p.t)}</b><small>${E(p.w)}${p.ok?'':'. '+E(p.h)}</small></div><span class="marke${p.ok?'':' nein'}">${p.ok?'In Ordnung':'Fehlt'}</span></div>`).join('')}</div>`;
+function sPruefen(){
+  return `<h1>AutoDash von unterwegs nutzen</h1><p>Danach öffnest du AutoDash überall mit einer eigenen Adresse. Die Verbindung ist verschlüsselt, und ohne Anmeldung kommt niemand hinein. In deinem Heimnetz bleibt alles, wie es ist.</p>
+  ${punkte(sys.punkte)}<div class="info">Du brauchst eine Internetadresse, zum Beispiel eine Subdomain, und Zugang zu deinem Router.</div>${sys.bereit?'':'<button class="neb" onclick="laden()">Erneut prüfen</button>'}`;
+}
+function sAdresse(){
+  const haupt=w.host.split('.').slice(-2).join('.'), alt=sys.da.dyndns?.art===w.dArt&&sys.da.host===w.host.trim().toLowerCase(), leer=alt?' placeholder="Unverändert"':'';
+  return `<h1>Unter welcher Adresse?</h1><p>Nimm eine eigene Subdomain, die sonst für nichts benutzt wird.</p>
+  ${feld('host',w.dArt==='duckdns'?'DuckDNS-Adresse':'Adresse','text',`inputmode="url" placeholder="${w.dArt==='duckdns'?'mein-zuhause.duckdns.org':'smart.beispiel.de'}"`)}
+  <h2>Wer hält sie aktuell?</h2><p>Dein Anschluss bekommt ab und zu eine neue Nummer im Internet. Die muss bei deinem Anbieter ankommen.</p>
+  ${wahl(w.dArt==='strato',"w.dArt='strato';zeig()",'AutoDash, bei Strato','Du brauchst das DynDNS-Passwort von Strato.','d')}
+  ${w.dArt==='strato'?`<div class="unter">${feld('dUser','Benutzer: deine Hauptdomain','text',`placeholder="${E(haupt.includes('.')?haupt:'beispiel.de')}"`)}${feld('dPw','DynDNS-Passwort','password','autocomplete="off"'+leer)}</div>`:''}
+  ${wahl(w.dArt==='url',"w.dArt='url';zeig()",'AutoDash, bei einem anderen Anbieter','Mit der Update-Adresse aus der Anleitung deines Anbieters.','d')}
+  ${w.dArt==='url'?`<div class="unter">${feld('dUrl','Update-Adresse','text','placeholder="https://…?host=&lt;host&gt;&amp;ip=&lt;ip&gt;"')}<p style="font-size:14px">Statt der Nummer schreibst du &lt;ip&gt;, statt der Adresse &lt;host&gt;.</p>${feld('dUser','Benutzer, falls nötig')}${feld('dPw','Passwort, falls nötig','password','autocomplete="off"'+leer)}</div>`:''}
+  ${wahl(w.dArt==='duckdns',"w.dArt='duckdns';zeig()",'Kostenlose Adresse von DuckDNS','Wenn du keine eigene Domain hast. Der Schritt mit dem Zertifikat entfällt dann.','d')}
+  ${w.dArt==='duckdns'?`<div class="unter"><p style="font-size:14px">Melde dich auf ${extern('https://www.duckdns.org','duckdns.org')} an, leg einen Namen an und kopiere den „token“ von oben auf der Seite.</p>${feld('dToken','Schlüssel (token)','password','autocomplete="off"'+leer)}</div>`:''}
+  ${wahl(w.dArt==='keins',"w.dArt='keins';zeig()",'Das macht schon jemand anderes','Zum Beispiel dein Router, oder du hast eine feste Adresse.','d')}`;
+}
+function sZertifikat(){
+  const t=w.host.trim().toLowerCase().split('.'), sub=t.slice(0,-2).join('.'), end=w.zArt==='desec'?'.dedyn.io':'.duckdns.org', z=w.zone.trim().toLowerCase(), voll=z?(z.includes('.')?z:z+end):'', alt=sys.da.zertifikat?.art===w.zArt&&sys.da.zertifikat.zone===voll;
+  const dienst=w.zArt!=='http';
+  return `<h1>Zertifikat</h1><p>Let’s Encrypt prüft alle paar Wochen, ob dir ${E(w.host)} gehört. Damit das von selbst läuft, übernimmt ein kleiner kostenloser Dienst die Prüfung. Deine Adresse bleibt, wie sie ist.</p>
+  ${wahl(w.zArt==='desec',"w.zArt='desec';zeig()",'deSEC','Empfohlen. Gemeinnütziger Dienst aus Berlin, Anmeldung mit E-Mail.','z')}
+  ${wahl(w.zArt==='duckdns',"w.zArt='duckdns';zeig()",'DuckDNS','Falls du dort schon einen Namen hast.','z')}
+  ${wahl(w.zArt==='http',"w.zArt='http';zeig()",'Ohne Dienst, über Port 80','Nur wenn dein Router Port 80 an diesen Server weiterleitet. Läuft schon ein anderer Webserver, geht es nicht.','z')}
+  ${dienst?`<h2>1. Konto anlegen</h2><p>${w.zArt==='desec'?`Registriere dich auf ${extern('https://desec.io','desec.io')} und wähle dabei einen Namen unter dedyn.io. Leg danach unter „Token Management“ einen Schlüssel an.`:`Melde dich auf ${extern('https://www.duckdns.org','duckdns.org')} an. Der Schlüssel steht oben bei „token“.`}</p>
+  <label class="feld" for="f-zone">Name dort</label><input id="f-zone" type="text" value="${E(w.zone)}" oninput="w.zone=this.value;$('ziel').querySelector('code').textContent=ziel()" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="mein-name${end}">
+  ${feld('zToken','Schlüssel (Token)','password','autocomplete="off"'+(alt?' placeholder="Unverändert"':''))}
+  <h2>2. Einen Eintrag bei deinem Anbieter setzen</h2><p>Nur einmal. Bei Strato findest du ihn in der Domainverwaltung unter DNS, „TXT- und CNAME-Records“, am besten direkt bei der Subdomain.</p>
+  <small>Typ</small>${wert('CNAME')}<small>Präfix${sub?', wenn du ihn bei der Subdomain '+E(sub)+' einträgst':''}</small>${wert('_acme-challenge')}${sub?`<small>Präfix, wenn es nur bei der Hauptdomain geht</small>${wert('_acme-challenge.'+sub)}`:''}<small>Wert</small><div id="ziel">${wert(ziel())}</div>`:''}`;
+}
+function ziel(){ const z=w.zone.trim().toLowerCase().replace(/\.$/,''); return z?'_acme-challenge.'+(z.includes('.')?z:z+(w.zArt==='desec'?'.dedyn.io':'.duckdns.org')):'Trag oben zuerst den Namen ein'; }
+function sPerson(){
+  const da=!!sys.da.host;
+  return `<h1>Dein Zugang</h1><p>${da?'Lass die Felder leer, wenn alles bleiben soll. Hast du dein Passwort vergessen, setzt du hier ein neues.':'Damit meldest du dich unterwegs an. Weitere Personen fügst du später selbst hinzu.'}</p>
+  ${feld('name','Name','text','autocomplete="username"')}${feld('passwort','Passwort, mindestens 12 Zeichen','password','autocomplete="new-password"')}${feld('passwort2','Passwort wiederholen','password','autocomplete="new-password"')}
+  <div class="info">Nimm ein Passwort, das du nirgends sonst benutzt. Wer sich anmeldet, kann alles im Haus steuern und auch FHEM verändern. Nach fünf falschen Versuchen ist eine Viertelstunde Pause.</div>`;
+}
+function sPort(){
+  const n=+w.port;
+  return `<h1>Port und Start</h1><p>Der Port ist die Tür am Router, durch die AutoDash erreichbar ist. Jede Tür kann nur zu einem Gerät führen.</p>
+  ${wahl(n===443,"w.port='443';zeig()",'443','Wenn sonst nichts bei dir aus dem Internet erreichbar ist. Die Adresse bleibt kurz.','p')}
+  ${wahl(n===8443,"w.port='8443';zeig()",'8443','Wenn 443 schon vergeben ist, zum Beispiel an eine Nextcloud. Manche fremden WLANs sperren diesen Port.','p')}
+  ${wahl(n!==443&&n!==8443,"w.port='';zeig()",'Anderer Port','','p')}${n!==443&&n!==8443?`<div class="unter">${feld('port','Port','number','inputmode="numeric" min="1024" max="65535"')}</div>`:''}
+  <label class="wahl"><input type="checkbox" ${w.bedingungen?'checked':''} onchange="w.bedingungen=this.checked"><span><b>Bedingungen von Let’s Encrypt</b><small>Ich stimme den ${extern('https://letsencrypt.org/repository/','Nutzungsbedingungen')} zu. Die Adresse ${E(w.host)} steht danach in einem öffentlichen Verzeichnis aller Zertifikate.</small></span></label>
+  <div class="info">Am Router musst du noch nichts tun. Erst kommt der Schutz, dann die Tür.</div>`;
+}
+async function start(nochmal){
+  fehler='';
+  try{ await api('start',nochmal?{nochmal:true}:alles()); }catch(e){ fehler=e.message; return nochmal?folge():zeig(); }
+  w.passwort=w.passwort2=w.dPw=w.dToken=w.zToken=''; oben(); folge();
+}
+let logAuf=false;
+async function folge(){
+  let s; try{ s=await api('stand'); }catch(e){ setTimeout(folge,2000); return; }
+  if(s.fertig) return router();
+  const st={'':'<span class="marke grau">Wartet</span>',laeuft:'<div class="dreh" role="img" aria-label="Läuft"></div>',fertig:'<span class="marke">Fertig</span>',fehler:'<span class="marke nein">Fehler</span>'};
+  m.innerHTML=`<h1>${s.fehler?'Das hat nicht geklappt':'Wird eingerichtet …'}</h1><p>${s.fehler?'Von außen ist noch nichts offen. Du kannst es gefahrlos noch einmal versuchen.':'Das dauert ein paar Minuten. Du kannst diese Seite schließen und später wieder öffnen.'}</p>
+  <div class="karte" aria-live="polite">${s.schritte.map(x=>`<div class="zeile"><div><b>${E(x.t)}</b></div>${st[x.stand]}</div>`).join('')}</div>${s.fehler?`<div class="info err" role="alert">${E(s.fehler)}</div>`:''}
+  <details ${logAuf||s.fehler?'open':''} ontoggle="logAuf=this.open"><summary>Technisches Protokoll</summary><pre>${E(s.log.join('\n'))||'Noch leer'}</pre></details>
+  ${s.fehler?'<div class="stapel"><button class="haupt" onclick="start(true)">Erneut versuchen</button><button class="neb" onclick="fehler=\'\';schritt=1;zeig();oben()">Angaben ändern</button></div>':''}`;
+  const p=m.querySelector('pre'); if(p) p.scrollTop=p.scrollHeight;
+  if(!s.fehler) setTimeout(folge,1500);
+}
+const freigabe=(port,fport)=>`<ol><li><span>Öffne deinen Router. Bei der FRITZ!Box: <b>Internet, Freigaben, Portfreigaben</b>, dann <b>Gerät für Freigaben hinzufügen</b>.</span></li><li><span>Wähle diesen Server: <b>${E(sys.lan)}</b></span></li><li><span>Neue Portfreigabe, Protokoll <b>TCP</b>. Port am Gerät und Port außen: beide <b>${E(port)}</b></span></li></ol><div class="info warn">Gib Port ${E(fport)} auf keinen Fall frei. Darüber wäre FHEM ohne Anmeldung offen.</div>`;
+function router(){
+  const port=sys.da.port||w.port;
+  m.innerHTML=`<h1>Jetzt die Tür öffnen</h1><p>Der Schutz steht und ist geprüft. Es fehlt nur noch die Freigabe im Router.</p>${freigabe(port,sys.fport||'von FHEM')}<div class="stapel"><button class="haupt" onclick="aussen()">Ist freigegeben, jetzt prüfen</button></div>`; oben();
+}
+async function aussen(){
+  m.innerHTML='<h1>Verbindung wird geprüft …</h1><p>AutoDash ruft sich selbst über deine Internetadresse auf.</p>'; let r;
+  try{ r=await api('aussen',{}); }catch(e){ r={punkte:[],ok:false,text:e.message}; }
+  m.innerHTML=`<h1>${r.ok?'Alles in Ordnung':'Noch nicht fertig'}</h1><p>${r.ok?'AutoDash ist jetzt von überall erreichbar.':'Das hat die Prüfung ergeben:'}</p>
+  <div class="karte">${r.punkte.map(p=>`<div class="zeile"><div><b>${E(p.t)}</b><small>${E(p.s)}</small></div><span class="marke${p.ok?'':' nein'}">${p.ok?'In Ordnung':'Fehler'}</span></div>`).join('')}</div>${r.text?`<div class="info err">${E(r.text)}</div>`:''}
+  ${r.ok?`<div class="info ok">${E(r.adresse)}</div>`:''}
+  ${r.grund?`<h2>So behebst du es</h2>${freigabe(r.port,r.fhemport)}<p>Hast du die Freigabe schon? Manche Router erlauben diese Prüfung von innen nicht. Dann zählt die Probe mit dem Handy.</p>`:''}
+  <h2>Probe mit dem Handy</h2><p>Schalte das WLAN am Handy aus und öffne ${r.adresse?`<b style="overflow-wrap:anywhere">${E(r.adresse)}</b>`:'deine Adresse'}. Du solltest die Anmeldung sehen. Danach kannst du die Seite auf den Startbildschirm legen.</p>
+  <div class="stapel">${r.ok?'<button class="haupt" onclick="ende()">Fertig</button><button class="neb" onclick="aussen()">Noch einmal prüfen</button>':'<button class="haupt" onclick="aussen()">Noch einmal prüfen</button><button class="neb" onclick="ende()">Später weitermachen</button>'}</div>`; oben();
+}
+async function ende(){ await api('ende',{}).catch(()=>{}); m.innerHTML='<h1>Geschafft</h1><p>Der Assistent ist beendet. Du kannst diese Seite schließen. Änderungen und weitere Personen findest du in AutoDash unter „Mehr, Von unterwegs“.</p>'; }
+function uebersicht(){
+  m.innerHTML=`<h1>Von unterwegs nutzen</h1><p>${E(sys.da.host)}, Port ${sys.da.port}, ${sys.aus?'ausgeschaltet':'eingeschaltet'}</p>${fehler?`<div class="info err" role="alert">${E(fehler)}</div>`:''}${punkte(sys.punkte)}
+  <div class="stapel">${sys.aus?'<button class="haupt" onclick="tu(\'ein\')">Wieder einschalten</button>':'<button class="haupt" onclick="aussen()">Verbindung prüfen</button>'}
+  <button class="neb" onclick="schritt=1;zeig();oben()">Ändern oder neues Passwort</button>${sys.aus?'':'<button class="neb" onclick="tu(\'aus\')">Ausschalten</button>'}<button class="neb" onclick="weg()">Ganz entfernen</button></div>`; oben();
+}
+async function tu(was){ fehler=''; try{ await api(was,{}); }catch(e){ fehler=e.message; } laden(); }
+function weg(){ m.innerHTML=`<h1>Ganz entfernen?</h1><p>Adresse, Zertifikat, Personen und Dienste werden gelöscht. AutoDash zuhause bleibt unverändert. Lösche danach auch die Freigabe für Port ${sys.da.port} im Router.</p><div class="stapel"><button class="haupt" onclick="wegJa()">Entfernen</button><button class="neb" onclick="uebersicht()">Abbrechen</button></div>`; oben(); }
+async function wegJa(){ try{ await api('entfernen',{}); m.innerHTML=`<h1>Entfernt</h1><p>AutoDash ist nur noch zuhause erreichbar. Denk an die Freigabe für Port ${sys.da.port} im Router.</p>`; api('ende',{}).catch(()=>{}); }catch(e){ fehler=e.message; uebersicht(); } }
+async function laden(){
+  m.innerHTML='<h1>Einen Moment …</h1><p>Der Server wird geprüft.</p>';
+  try{ sys=await api('pruefen'); }catch(e){ m.innerHTML=`<h1>Keine Verbindung</h1><div class="info err">${E(e.message)}</div><button class="haupt" onclick="laden()">Erneut versuchen</button>`; return; }
+  const d=sys.da; if(d.host) Object.assign(w,{host:d.host,port:String(d.port),dArt:d.dyndns.art,dUser:d.dyndns.user,dUrl:d.dyndns.url,zArt:d.zertifikat.art,zone:d.zertifikat.zone});
+  if(sys.lauf) return folge();
+  d.host?uebersicht():zeig();
+}
+if(ANGEMELDET) laden();
+else m.innerHTML=`<h1>AutoDash von unterwegs</h1><p>Gib den Code ein, der auf dem Server in dem Fenster steht, in dem du den Befehl gestartet hast.</p>${/code=/.test(location.search)?'<div class="info err" role="alert">Dieser Code passt nicht.</div>':''}<form action="/" method="get"><label class="feld" for="c">Code</label><input id="c" name="code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required><button class="haupt">Weiter</button></form>`;
+</script></body></html>

@@ -1,0 +1,16 @@
+{
+ "art": "funktion",
+ "id": "heizungslernen",
+ "version": "1",
+ "braucht": 71,
+ "titel": "Heizung lernen",
+ "text": "Misst, wie schnell Räume warm werden, und sagt voraus, wann das Heizen beginnen müsste",
+ "hinweise": [
+  "Misst, wie schnell deine Räume warm werden, und sagt voraus, wann das Heizen beginnen müsste",
+  "Schaut nur zu und schaltet nichts",
+  "Nach dem Einspielen unter Automatik, Heizung lernen starten"
+ ],
+ "geraete": [
+  "thermostat"
+ ]
+}

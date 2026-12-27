@@ -1,0 +1,15 @@
+{
+ "art": "funktion",
+ "id": "anwesenheit",
+ "version": "3",
+ "braucht": 78,
+ "titel": "Anwesenheit",
+ "text": "Weiß, wer zu Hause ist, zum Beispiel über die Fritzbox oder das Handy im WLAN",
+ "hinweise": [
+  "Auf der Seite einer Person wählst du die Räume, deren Heizung sich nach ihr richtet",
+  "Erkennt über die Fritzbox, wessen Handy im WLAN ist",
+  "„Alle weg“ und „Jemand kommt“ lassen sich in Regeln verwenden",
+  "Keine App auf den Handys nötig"
+ ],
+ "geraete": []
+}

@@ -1,0 +1,15 @@
+[
+ "thermostat.js",
+ "shutter.js",
+ "switch.js",
+ "light.js",
+ "sensor.js",
+ "presence.js",
+ "cul_tcm97001.js",
+ "button.js",
+ "gateway.js",
+ "enocean-thermostat.js",
+ "cul-interface.js",
+ "cul-max-interface.js",
+ "funkstick.js"
+]

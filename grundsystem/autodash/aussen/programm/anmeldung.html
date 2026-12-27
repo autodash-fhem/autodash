@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Anmelden</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--w:#F7F1E8;--s:#FFF;--br:rgba(160,110,60,.2);--br2:rgba(160,110,60,.45);--a:#8A5528;--a4:#F5E8D0;--t1:#2C1F10;--t2:#6E5030;--ok:#2F6B3A;--err:#8A3A20;--errb:#FDEEE8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--w:#1C1409;--s:#2A1E0F;--br:rgba(200,150,80,.2);--br2:rgba(200,150,80,.45);--a:#B06C30;--a4:#2E1C0A;--t1:#F5E8D0;--t2:#C8A070;--ok:#A5D6AC;--err:#F0B098;--errb:#3A1808;color-scheme:dark}}
+body{background:var(--w);color:var(--t1);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100dvh}
+main{max-width:480px;margin:0 auto;padding:max(1.5rem,env(safe-area-inset-top)) 1.25rem 3rem}
+main.mitte{min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:26px;line-height:1.25;margin-bottom:.35rem}h2{font-size:16px;margin:1.5rem 0 .5rem}
+p{color:var(--t2);margin-bottom:1.25rem}
+label.feld{display:block;font-size:14px;font-weight:600;margin-bottom:.35rem}
+input[type=text],input[type=password]{width:100%;height:48px;padding:0 14px;border:1px solid var(--br2);border-radius:12px;background:var(--s);color:var(--t1);font:inherit;margin-bottom:1rem}
+label.hak{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:.75rem}label.hak input{width:22px;height:22px;accent-color:var(--a);flex:none}
+button,a.knopf{font:inherit;font-weight:600;min-height:48px;border-radius:12px;cursor:pointer;width:100%;padding:0 18px;background:var(--a);border:0;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.neb{background:transparent!important;border:1px solid var(--br2)!important;color:var(--t1)!important;margin-top:.6rem}
+.klein{width:auto;min-height:44px;padding:0 12px;background:transparent;color:var(--t1);border:1px solid var(--br2);font-size:14px;flex:none}
+button:disabled{opacity:.5}
+.karte{background:var(--s);border:1px solid var(--br);border-radius:16px;padding:0 1rem}
+.zeile{display:flex;align-items:center;gap:12px;padding:.75rem 0;border-top:1px solid var(--br)}.zeile:first-child{border-top:0}
+.zeile>div{flex:1;min-width:0;overflow-wrap:anywhere}.zeile b{display:block;font-weight:600}.zeile small{display:block;font-size:14px;color:var(--t2)}
+.info{border-radius:12px;padding:.75rem 1rem;margin-bottom:1rem;font-size:15px;background:var(--a4)}.err{background:var(--errb);color:var(--err)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+</style>
+</head>
+<body><main id="m" class="mitte"></main>
+<script>
+const m=document.getElementById('m'), $=i=>document.getElementById(i);
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let d={}, meldung='', gut='', form='', ziel=null;
+async function api(p,x){
+  let r; try{ r=await fetch('/_aussen/'+p,x?{method:'POST',headers:{'Content-Type':'application/json','X-AutoDash':'1'},body:JSON.stringify(x)}:{cache:'no-store'}); }catch(e){ throw new Error('Keine Verbindung. Versuch es gleich noch einmal.'); }
+  const t=await r.json().catch(()=>({})); if(!r.ok) throw new Error(t.fehler||(r.status===429||r.status===503?'Zu viele Versuche. Bitte kurz warten.':'Fehler '+r.status)); return t;
+}
+const wann=t=>new Date(t*1000).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+const tag=t=>new Date(t*1000).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+const box=()=>(meldung?`<div class="info err" role="alert">${E(meldung)}</div>`:'')+(gut?`<div class="info" role="status">${E(gut)}</div>`:'');
+const feld=(id,t,typ,mehr='')=>`<label class="feld" for="${id}">${t}</label><input id="${id}" type="${typ}" required ${mehr}>`;
+function anmelden(){
+  document.title='Anmelden'; m.className='mitte';
+  if(d.aus){ m.innerHTML='<h1>Ausgeschaltet</h1><p>Der Zugriff von außen ist gerade ausgeschaltet. Zuhause kannst du ihn in AutoDash unter „Mehr, Von unterwegs“, wieder einschalten.</p>'; return; }
+  m.innerHTML=`<h1>Zuhause</h1><p>Bitte melde dich an.</p>${box()}<form id="f">${feld('n','Name','text','autocomplete="username" autocapitalize="words" spellcheck="false"')}${feld('p','Passwort','password','autocomplete="current-password"')}<label class="hak"><input id="b" type="checkbox" checked>Auf diesem Gerät angemeldet bleiben</label><button id="k">Anmelden</button></form>`;
+  $('f').onsubmit=async e=>{ e.preventDefault(); $('k').disabled=true; const n=$('n').value;
+    try{ await api('anmelden',{name:n,passwort:$('p').value,bleiben:$('b').checked}); location.replace(location.hash==='#verwalten'?location.href.split('#')[0]+'?v#verwalten':'/'); }
+    catch(x){ meldung=x.message; anmelden(); $('n').value=n; $('p').focus(); } };
+}
+const ART={angemeldet:'Angemeldet',falsch:'Falscher Versuch',neu:'Person hinzugefügt',entfernt:'Person entfernt',passwort:'Passwort geändert',aus:'Ausgeschaltet',ein:'Eingeschaltet'};
+function verwalten(){
+  document.title='Von unterwegs nutzen'; m.className='';
+  const s=d.status||{}, mein=feld('mein','Dein jetziges Passwort','password','autocomplete="current-password"'), neu=feld('neu','Neues Passwort, mindestens 12 Zeichen','password','autocomplete="new-password" minlength="12"');
+  const F={passwort:['Passwort ändern',mein+neu,'Ändern'],person:['Person hinzufügen',feld('name','Name','text','autocomplete="off" maxlength="31"')+neu+mein,'Hinzufügen'],entfernen:[`${E(ziel)} entfernen`,mein,'Entfernen'],aus:['Zugriff von außen ausschalten','<p>Alle werden sofort abgemeldet, auch du. Einschalten kannst du ihn nur zuhause.</p>','Ausschalten']}[form];
+  if(F){ m.innerHTML=`<h1>${F[0]}</h1><p></p>${box()}<form id="f">${F[1]}<button id="k">${F[2]}</button><button type="button" class="neb" id="z">Abbrechen</button></form>`;
+    $('z').onclick=()=>{ form=meldung=''; verwalten(); };
+    $('f').onsubmit=async e=>{ e.preventDefault(); $('k').disabled=true; const v=i=>$(i)?.value;
+      try{ await api(form,{mein:v('mein'),passwort:v('neu'),name:form==='entfernen'?ziel:v('name')?.trim()}); gut={passwort:'Passwort geändert. Deine anderen Geräte sind abgemeldet.',person:'Person hinzugefügt.',entfernen:'Person entfernt.'}[form]||''; form=meldung=''; laden(); }
+      catch(x){ meldung=x.message; const w={name:v('name')}; verwalten(); if(w.name) $('name').value=w.name; } };
+    m.querySelector('input')?.focus(); return; }
+  const zeile=(b,k,kn='')=>`<div class="zeile"><div><b>${b}</b>${k?`<small>${k}</small>`:''}</div>${kn}</div>`;
+  m.innerHTML=`<h1>Von unterwegs nutzen</h1><p>${E(location.host)}, angemeldet als ${E(d.ich)}</p>${box()}<a class="knopf" href="/">Zum Dashboard</a>
+  ${d.admin?`<h2>Zustand</h2><div class="karte">${zeile('Zertifikat',s.zert_fehler?'Erneuern klappt nicht: '+E(s.zert_fehler):s.zert_bis?'Gültig bis '+tag(s.zert_bis)+', erneuert sich selbst':'Unbekannt')}${zeile('Adresse',s.dyndns_fehler?'Aktualisieren klappt nicht: '+E(s.dyndns_fehler):s.dyndns_zeit?'Zuletzt gemeldet am '+wann(s.dyndns_zeit):'Wird nicht von AutoDash gemeldet')}</div>
+  <h2>Personen</h2><div class="karte">${d.personen.map((p,i)=>zeile(E(p.name),p.admin?'Verwalter':'',p.name===d.ich?'':`<button class="klein" data-weg="${i}">Entfernen</button>`)).join('')}</div><button class="neb" data-form="person">Person hinzufügen</button>`:''}
+  <h2>Angemeldete Geräte</h2><div class="karte">${d.geraete.map((g,i)=>zeile(E(g.geraet)+(g.dieses?' (dieses)':''),(d.admin?E(g.name)+', ':'')+wann(g.zuletzt),`<button class="klein" data-ab="${i}">Abmelden</button>`)).join('')}</div>
+  <h2>Dein Zugang</h2><button class="neb" data-form="passwort" style="margin-top:0">Passwort ändern</button>
+  ${d.admin?`<h2>Letzte Ereignisse</h2><div class="karte">${d.ereignisse.slice(0,12).map(e=>zeile((ART[e.art]||E(e.art))+(e.name?': '+E(e.name):''),wann(e.zeit)+', '+E(e.ip))).join('')||zeile('Noch nichts','')}</div><h2>Ausschalten</h2><button class="neb" data-form="aus" style="margin-top:0">Zugriff von außen ausschalten</button>`:''}`;
+  m.onclick=async e=>{ const b=e.target.closest('button'); if(!b) return; const x=b.dataset; meldung=gut='';
+    if(x.form){ form=x.form; verwalten(); }
+    else if(x.weg){ ziel=d.personen[x.weg].name; form='entfernen'; verwalten(); }
+    else if(x.ab){ b.disabled=true; try{ await api('abmelden',{id:d.geraete[x.ab].id}); }catch(f){ meldung=f.message; } laden(); } };
+}
+async function laden(){
+  try{ d=await api('stand'); }catch(e){ m.innerHTML=`<h1>Keine Verbindung</h1><p>${E(e.message)}</p><button onclick="laden()">Erneut versuchen</button>`; return; }
+  // Wer über einen fremden Link kommt, schickt die Anmeldung erst jetzt mit. Dann
+  // geht es immer nur zur Startseite, nie zu der Adresse aus dem Link.
+  if(!d.angemeldet) anmelden(); else if(location.hash==='#verwalten') verwalten(); else location.replace('/');
+}
+onhashchange=laden; laden();
+</script></body></html>

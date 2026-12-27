@@ -1,0 +1,13 @@
+{
+ "art": "funktion",
+ "id": "schneefall",
+ "version": "2",
+ "braucht": 58,
+ "titel": "Schneefall",
+ "hinweise": [
+  "Lässt es auf der Startseite schneien",
+  "Legt in FHEM ein Testgerät an, das beim Entfernen wieder verschwindet"
+ ],
+ "geraete": [],
+ "ruht": true
+}

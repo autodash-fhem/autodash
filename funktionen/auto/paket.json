@@ -1,0 +1,16 @@
+{
+ "art": "funktion",
+ "id": "auto",
+ "version": "2",
+ "braucht": 90,
+ "titel": "Auto",
+ "hinweise": [
+  "Zeigt, wo dein MG steht, dazu Ladestand, Reichweite und ob er abgeschlossen ist",
+  "Einrichten direkt in AutoDash, ohne Befehl auf dem Server",
+  "Nur für MG mit iSMART-App",
+  "Liest nur, Aufschließen oder Klima lässt sich damit nicht bedienen",
+  "Speichert keinen Verlauf der Standorte"
+ ],
+ "geraete": [],
+ "ruht": true
+}

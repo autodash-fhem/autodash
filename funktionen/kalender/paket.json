@@ -1,0 +1,16 @@
+{
+ "art": "funktion",
+ "id": "kalender",
+ "version": "3",
+ "braucht": 92,
+ "titel": "Kalender",
+ "text": "Zeigt und bearbeitet Termine aus Nextcloud und anderen Kalendern",
+ "hinweise": [
+  "Familienkalender aus Nextcloud und Google, auf der Startseite und als Monat, Woche oder Liste",
+  "Termine in Nextcloud anlegen, ändern und löschen, auch Serien; Google-Kalender nur zum Ansehen",
+  "Umzug: überträgt Google-Kalender direkt nach Nextcloud, ohne Export",
+  "Anmeldung auf der Seite deiner Nextcloud, dein Passwort gibst du nicht in AutoDash ein",
+  "Jeder, der AutoDash öffnen kann, sieht und ändert die Termine"
+ ],
+ "geraete": []
+}

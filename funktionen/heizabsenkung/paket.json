@@ -1,0 +1,19 @@
+{
+ "art": "funktion",
+ "id": "heizabsenkung",
+ "version": "1",
+ "braucht": 79,
+ "brauchtModule": [
+  "anwesenheit"
+ ],
+ "titel": "Heizung bei Abwesenheit",
+ "text": "Senkt Räume ab, solange niemand da ist, und heizt zur Rückkehr wieder",
+ "hinweise": [
+  "Senkt Räume ab, solange niemand da ist, und heizt bei der Rückkehr wieder nach Plan",
+  "Jeder Raum richtet sich nach allen oder nur nach bestimmten Personen",
+  "Nutzt die Messwerte aus „Heizung lernen“, sobald es sie gibt, sonst gilt eine feste Temperatur"
+ ],
+ "geraete": [
+  "thermostat"
+ ]
+}

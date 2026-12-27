@@ -1,0 +1,14 @@
+{
+ "art": "grundsystem",
+ "version": "v104",
+ "titel": "Grundsystem v104",
+ "hinweise": [
+  "Neue Versionen und Module kommen jetzt direkt aus dem Internet, eingespielt wird erst nach deiner Zustimmung",
+  "Braucht ein Modul ein anderes, kommt es gleich mit",
+  "Neue Funktion „Sonnenschutz“: lässt sich komplett in AutoDash einrichten, auch ohne eigenen Außenfühler",
+  "Richtet sich nach deinem Haus: Beim Anlernen erscheinen nur Funksysteme, deren Stick wirklich steckt",
+  "Anlernen: Empfangene Somfy-Fernbedienungen lassen sich nicht mehr versehentlich übernehmen",
+  "Anlernen: Neue Geräte nimmt FHEM nur noch an, wenn du es startest. Zufällig gefundene kannst du aussortieren",
+  "Shellys ohne MQTT melden das Schalten am Wandschalter jetzt sofort"
+ ]
+}

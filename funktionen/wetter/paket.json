@@ -1,0 +1,18 @@
+{
+ "art": "funktion",
+ "id": "wetter",
+ "version": "5",
+ "braucht": 77,
+ "titel": "Wetter",
+ "text": "Vorhersage und Warnungen für deinen Ort",
+ "hinweise": [
+  "Jeder Tag lässt sich zu einem stundengenauen Bericht aufklappen",
+  "Quelle wählbar: Open-Meteo, Deutscher Wetterdienst oder wetter.com mit eigenem Schlüssel",
+  "Knopf zur Seite deines Ortes auf wetter.com",
+  "Feiner unterschieden: Niesel, leichter und starker Regen, Schauer, Schneetreiben und mehr, im Hintergrund und bei den Symbolen",
+  "Messwerte von draußen und Wetterbericht für sieben Tage",
+  "Auf Wunsch spiegelt AutoDash das Wetter im Hintergrund: Schnee, Regen, Nebel, Sonne",
+  "Dafür geht der ungefähre Standort an den gewählten Dienst"
+ ],
+ "geraete": []
+}

@@ -1,0 +1,16 @@
+{
+ "art": "funktion",
+ "id": "heizkomfort",
+ "version": "1",
+ "braucht": 79,
+ "titel": "Komfort-Knopf",
+ "text": "Ein Tipp heizt den Raum eine Stunde länger auf deine Komfort-Temperatur",
+ "hinweise": [
+  "Jeder Tipp heizt einen Raum eine Stunde länger auf deine Komfort-Temperatur",
+  "Die Temperatur ist je Heizkörper einstellbar, voreingestellt sind 20°",
+  "Danach gilt von selbst wieder der Heizplan"
+ ],
+ "geraete": [
+  "thermostat"
+ ]
+}

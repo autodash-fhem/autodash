@@ -1,0 +1,21 @@
+AutoDash einrichten
+===================
+
+Für Raspberry Pi OS, Debian und Ubuntu. Der Server braucht Internet.
+
+1. Die Datei autodash-installer.tar.gz auf den Server kopieren.
+
+2. Auf dem Server eingeben:
+
+     tar xzf autodash-installer.tar.gz
+     cd autodash-installer
+     sudo bash start.sh
+
+3. Die angezeigte Adresse auf Handy oder Computer im selben Netz öffnen.
+   Der Assistent führt durch den Rest und installiert auch FHEM.
+
+Läuft auf dem Server schon FHEM, baut der Assistent AutoDash dort ein.
+Geräte und Einstellungen bleiben erhalten, die fhem.cfg wird vorher gesichert.
+
+Technisches Protokoll, falls etwas nicht startet:
+     journalctl -u autodash-installer

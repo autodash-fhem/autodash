@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoDash einrichten</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--w:#F7F1E8;--s:#FFF;--s2:#FAF4EC;--br:rgba(160,110,60,.2);--br2:rgba(160,110,60,.4);--a:#A8642A;--a2:#8A5528;--a4:#FBF5EE;--t1:#2C1F10;--t2:#6E5030;--ok:#2F6B3A;--okb:#EEF8EF;--err:#8A3A20;--errb:#FDEEE8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--w:#1C1409;--s:#2A1E0F;--s2:#342614;--br:rgba(200,150,80,.2);--br2:rgba(200,150,80,.4);--a:#B06C30;--a2:#E8C080;--a4:#2E1C0A;--t1:#F5E8D0;--t2:#C8A070;--ok:#A5D6AC;--okb:#16301B;--err:#F0B098;--errb:#3A1808;color-scheme:dark}}
+body{background:var(--w);color:var(--t1);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+main{max-width:520px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+.weg{display:flex;gap:6px;margin-bottom:1.75rem}.weg i{flex:1;height:4px;border-radius:2px;background:var(--br)}.weg i.an{background:var(--a)}
+h1{font-size:24px;line-height:1.25;margin-bottom:.5rem;text-wrap:balance}h1:focus{outline:none}
+p{color:var(--t2);margin-bottom:1rem}
+.karte{background:var(--s);border:1px solid var(--br);border-radius:16px;padding:.25rem 1rem;margin-bottom:1rem}
+.zeile{display:flex;align-items:center;gap:12px;padding:.8rem 0;border-top:1px solid var(--br)}.zeile:first-child{border-top:0}
+.zeile>div{flex:1;min-width:0;overflow-wrap:anywhere}.zeile b{font-weight:600;display:block}.zeile small{font-size:14px;color:var(--t2);display:block}
+.marke{font-size:14px;font-weight:600;white-space:nowrap;color:var(--ok)}.marke.nein{color:var(--err)}.marke.grau{color:var(--t2);font-weight:400}
+label.feld{display:block;font-size:14px;font-weight:600;margin-bottom:.35rem}
+input[type=text],input[type=password],input[type=number]{width:100%;height:48px;padding:0 14px;border:1px solid var(--br2);border-radius:10px;background:var(--s);color:var(--t1);font:inherit;margin-bottom:1rem}
+.neben{display:flex;gap:8px;align-items:flex-start}.neben>*{flex:1}.neben>button{flex:0 0 auto;width:auto}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;cursor:pointer;width:100%;padding:0 18px}
+.haupt{background:var(--a);border:0;color:#fff}.neb{background:transparent;border:1px solid var(--br2);color:var(--a2)}
+button:disabled{opacity:.45;cursor:default}
+.fuss{display:flex;gap:8px;margin-top:1.5rem}.fuss .neb{flex:0 0 auto;width:auto}
+.info{border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem;font-size:15px;background:var(--a4);border:1px solid var(--br);overflow-wrap:anywhere}
+.info.err{background:var(--errb);color:var(--err);border-color:currentColor}.info.ok{background:var(--okb);color:var(--ok);border-color:currentColor}
+.wahl{display:flex;gap:12px;align-items:flex-start;background:var(--s);border:1px solid var(--br);border-radius:12px;padding:.9rem 1rem;margin-bottom:.6rem;cursor:pointer}
+.wahl:has(input:checked){border-color:var(--a)}.wahl input{width:20px;height:20px;margin-top:2px;accent-color:var(--a);flex-shrink:0}.wahl b{display:block;font-weight:600}.wahl small{font-size:14px;color:var(--t2);display:block}
+.ort{display:block;text-align:left;background:var(--s);border:1px solid var(--br);color:var(--t1);font-weight:400;margin-bottom:.4rem;min-height:46px}.ort[aria-pressed=true]{border-color:var(--a);font-weight:600}
+details{margin-bottom:1rem}summary{cursor:pointer;color:var(--a2);font-size:15px;padding:.5rem 0}
+pre{background:var(--s2);border:1px solid var(--br);border-radius:10px;padding:.75rem;font-size:12px;line-height:1.45;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--t2)}
+.zeile>.dreh{flex:none}.dreh{width:18px;height:18px;border:2px solid var(--br2);border-top-color:var(--a);border-radius:50%;animation:d 1s linear infinite}@keyframes d{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.dreh{animation-duration:4s}}
+:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+a.haupt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;text-decoration:none;font-weight:600}
+/* Erscheinungsbild wie stil.css in AutoDash */
+:root{--w:#F7F1E8;--glas:rgba(255,255,255,.66);--rand:rgba(255,255,255,.85);--leise:rgba(44,31,16,.08);--prim:#7A4B22;--auf:#fff;--cont:#F1DFCE;--aufc:#43280F;--v1:rgba(192,122,58,.34);--v2:rgba(63,143,158,.26);--v3:rgba(160,97,143,.18)}
+@media(prefers-color-scheme:dark){:root{--w:#1C1409;--glas:rgba(255,255,255,.075);--rand:rgba(255,255,255,.1);--leise:rgba(255,255,255,.08);--prim:#DDB18C;--auf:#2C1A08;--cont:#4C321C;--aufc:#F3DCC5;--v1:rgba(192,122,58,.3);--v2:rgba(47,127,144,.26);--v3:rgba(138,79,124,.22)}}
+body{background:none;font-family:"Google Sans",Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}html{background:var(--w)}body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 55% at 0 0,var(--v1),transparent 70%),radial-gradient(80% 50% at 100% 18%,var(--v2),transparent 72%),radial-gradient(90% 50% at 70% 100%,var(--v3),transparent 72%),var(--w)}
+h1{font-size:30px;font-weight:500;letter-spacing:-.6px;line-height:1.12}.kopf{padding:20px 0 14px}.kopf small{font-size:14px;font-weight:600;color:var(--t2)}.kopf h1{font-size:42px;font-weight:450;letter-spacing:-1.4px;line-height:1.06;margin:44px 0 12px}
+.karte,.wahl,.ort{background:var(--glas);border:1px solid var(--rand);border-radius:26px}.wahl,.ort{border-radius:20px}.weg i{height:6px;border-radius:3px;background:var(--leise)}.weg i.an{background:var(--prim)}
+input[type=text],input[type=password]{background:var(--glas);border:1px solid var(--rand);border-radius:16px;min-height:52px}.haupt{background:var(--prim);color:var(--auf);border:0;border-radius:28px;min-height:56px;font-weight:600}.neb{background:var(--cont);color:var(--aufc);border:0;border-radius:26px;min-height:52px;font-weight:600}
+</style>
+</head>
+<body><main id="m"></main>
+<script>
+const ANGEMELDET="__ANGEMELDET__", m=document.getElementById('m');
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let sys=null, schritt=0, fehler='', orte=null, gesucht=false;
+const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+const w={ort:'',lat:'',lon:'',zoneAendern:true,schutz:true,name:'',passwort:'',passwort2:''};
+async function api(pfad,daten){
+  const r=await fetch('/api/'+pfad,daten?{method:'POST',headers:{'Content-Type':'application/json','X-AutoDash':'1'},body:JSON.stringify(daten)}:{});
+  const d=await r.json(); if(!r.ok) throw new Error(d.fehler||'Fehler '+r.status); return d;
+}
+const neu=()=>!sys.fhem;
+const seiten=()=>neu()?[sPruefen,sOrt,sZugang,sFertigmachen]:[sPruefen,sVorhanden,sFertigmachen];
+function zeig(){
+  const l=seiten(), kopf=`<div class="weg" role="img" aria-label="Schritt ${schritt+1} von ${l.length}">${l.map((_,i)=>`<i class="${i<=schritt?'an':''}"></i>`).join('')}</div>`;
+  const seite=l[schritt](), z=seite.indexOf('</header>'); m.innerHTML=(z<0?kopf+seite:seite.slice(0,z+9)+kopf+seite.slice(z+9))+(fehler?`<div class="info err" role="alert">${E(fehler)}</div>`:'')+fuss();
+}
+function fuss(){
+  const l=seiten(), letzter=schritt===l.length-1, zu=schritt===0&&(!sys.bereit||sys.installiert);
+  return `<div class="fuss">${schritt?'<button class="neb" onclick="geh(-1)">Zurück</button>':''}<button class="haupt" id="weiter" ${zu?'disabled':''} onclick="${letzter?'start()':'geh(1)'}">${letzter?'Jetzt installieren':'Weiter'}</button></div>`;
+}
+function geh(r){
+  fehler='';
+  if(r>0){ fehler=pruefe[seiten()[schritt].name]?.()||''; if(fehler){ zeig(); return; } }
+  schritt+=r; zeig(); scrollTo(0,0); const h=m.querySelector('h1'); if(h){ h.tabIndex=-1; h.focus(); }
+}
+const pruefe={
+  sOrt:()=>{ const a=+String(w.lat).replace(',','.'),o=+String(w.lon).replace(',','.'); return w.lat===''||w.lon===''||isNaN(a)||isNaN(o)||Math.abs(a)>90||Math.abs(o)>180?'Such deinen Ort und wähle ihn aus, oder trag die Koordinaten ein.':''; },
+  sZugang:()=>!w.schutz?'':!/^[A-Za-z0-9._-]{1,32}$/.test(w.name)?'Gib einen Benutzernamen ohne Leerzeichen und Umlaute ein.':w.passwort.length<10?'Das Passwort braucht mindestens 10 Zeichen.':!/^[\x21-\x7e]+$/.test(w.passwort)?'Im Passwort gehen keine Leerzeichen und keine Umlaute.':w.passwort!==w.passwort2?'Die beiden Passwörter sind verschieden.':''
+};
+const feld=(k,titel,typ,mehr='')=>`<label class="feld" for="f-${k}">${titel}</label><input id="f-${k}" type="${typ}" value="${E(w[k])}" oninput="w.${k}=this.value" ${mehr}>`;
+const wahl=(an,js,t,s,typ='checkbox',gr='')=>`<label class="wahl"><input type="${typ}" ${gr?`name="${gr}"`:''} ${an?'checked':''} onchange="${js}"><span><b>${t}</b><small>${s}</small></span></label>`;
+
+function sPruefen(){
+  return `<header class="kopf"><small>AutoDash</small><h1>${neu()?'AutoDash einrichten':'AutoDash in dein FHEM einbauen'}</h1>
+  <p>${neu()?'Der Assistent installiert FHEM und das Dashboard auf diesem Server und richtet beides ein. Zuerst ein Blick auf die Voraussetzungen.':'Auf diesem Server läuft schon FHEM. Deine Geräte und Einstellungen bleiben, wie sie sind. AutoDash kommt nur dazu.'}</p></header>
+  <div class="karte">${sys.punkte.map(p=>`<div class="zeile"><div><b>${E(p.t)}</b><small>${E(p.w)}${p.ok?'':'. '+E(p.h)}</small></div><span class="marke${p.ok?'':' nein'}">${p.ok?'In Ordnung':'Fehlt'}</span></div>`).join('')}</div>
+  ${sys.installiert?`<div class="info">AutoDash ist hier schon installiert, in ${E(sys.installiert)}. Neue Fassungen spielst du im Dashboard unter „Mehr, Updates“ ein.</div>`:''}
+  ${sys.bereit?'':'<button class="neb" onclick="laden()">Erneut prüfen</button>'}`;
+}
+function sOrt(){
+  return `<h1>Wo steht dein Zuhause?</h1><p>FHEM berechnet daraus Sonnenauf- und -untergang, zum Beispiel für Rollläden. Für die Suche geht nur der eingegebene Ortsname an den Dienst Open-Meteo.</p>
+  <label class="feld" for="f-ort">Ort oder Postleitzahl</label>
+  <div class="neben"><input id="f-ort" type="text" value="${E(w.ort)}" oninput="w.ort=this.value" onkeydown="if(event.key==='Enter')suche()" autocomplete="postal-code"><button class="neb" id="such" onclick="suche()">Suchen</button></div>
+  ${orte?orte.length?orte.map((o,i)=>`<button class="ort" aria-pressed="${o.lat===w.lat&&o.lon===w.lon}" onclick="w.lat=orte[${i}].lat;w.lon=orte[${i}].lon;fehler='';zeig()">${E(o.name)}</button>`).join(''):'<div class="info">Nichts gefunden. Versuch es mit dem nächstgrößeren Ort.</div>':''}
+  <details ${gesucht&&!orte?'open':''}><summary>Koordinaten von Hand eintragen</summary><div class="neben"><div>${feld('lat','Breitengrad','text','inputmode="decimal" placeholder="50.11"')}</div><div>${feld('lon','Längengrad','text','inputmode="decimal" placeholder="8.68"')}</div></div></details>
+  ${zone&&zone!==sys.zeitzone?wahl(w.zoneAendern,'w.zoneAendern=this.checked',`Zeitzone auf ${E(zone)} stellen`,`Der Server steht auf ${E(sys.zeitzone)}. Zeitpläne würden sonst zur falschen Uhrzeit schalten.`):''}`;
+}
+function sZugang(){
+  return `<h1>Wer darf dein Zuhause steuern?</h1><p>Mit einem Passwort kann nicht jeder in deinem WLAN Heizung und Rollläden bedienen.</p>
+  ${wahl(w.schutz,'w.schutz=true;zeig()','Mit Passwort','Empfohlen. Gilt für FHEM und AutoDash.','radio','z')}${wahl(!w.schutz,'w.schutz=false;zeig()','Ohne Passwort','Jeder im Heimnetz hat Zugriff. FHEM lehnt Zugriffe von außerhalb ab.','radio','z')}
+  ${w.schutz?`<div style="height:.6rem"></div>${feld('name','Benutzername','text','autocomplete="username" autocapitalize="none" spellcheck="false"')}${feld('passwort','Passwort, mindestens 10 Zeichen','password','autocomplete="new-password"')}${feld('passwort2','Passwort wiederholen','password','autocomplete="new-password"')}
+  <div class="info">Schreib dir das Passwort auf oder speichere es im Passwortmanager. FHEM merkt sich nur eine verschlüsselte Prüfsumme und kann es dir später nicht mehr anzeigen.</div>`:''}`;
+}
+function sVorhanden(){
+  return `<h1>Zugang zu deinem FHEM</h1><p>FHEM läuft auf Port ${sys.fhem.port}. Hast du dort einen Benutzernamen und ein Passwort, trag beides ein. Sonst lass die Felder leer.</p>
+  ${feld('name','Benutzername','text','autocomplete="username" autocapitalize="none" spellcheck="false"')}${feld('passwort','Passwort','password','autocomplete="current-password"')}`;
+}
+function sFertigmachen(){
+  const z=(t,s)=>`<div class="zeile"><div><small>${t}</small><b>${s}</b></div></div>`, o=orte?.find(x=>x.lat===w.lat&&x.lon===w.lon);
+  return `<h1>Alles bereit</h1><p>${neu()?'Die Installation dauert auf einem Raspberry Pi einige Minuten. Den Server dabei nicht ausschalten.':'Vorher wird deine fhem.cfg gesichert.'}</p>
+  <div class="karte">${neu()?z('Wird installiert','FHEM und AutoDash')+z('Standort',o?E(o.name):E(w.lat+', '+w.lon))+(zone&&zone!==sys.zeitzone&&w.zoneAendern?z('Zeitzone',E(zone)):'')+z('Zugang',w.schutz?'Mit Passwort, Benutzer '+E(w.name):'Ohne Passwort'):z('Wird eingebaut','AutoDash, ein Gerät namens „AutoDash“ in FHEM')}</div>`;
+}
+async function suche(){
+  if(w.ort.trim().length<2) return;
+  $('such').disabled=true; fehler=''; gesucht=true; orte=null;
+  try{ orte=(await api('ort',{ort:w.ort})).orte; if(orte.length===1){ w.lat=orte[0].lat; w.lon=orte[0].lon; } }catch(e){ fehler=e.message; }
+  zeig();
+}
+async function start(nochmal){
+  fehler=''; const b=$('weiter'); if(b) b.disabled=true;
+  const komma=x=>String(x).replace(',','.');
+  try{ await api('start',nochmal?{nochmal:true}:{lat:komma(w.lat),lon:komma(w.lon),zeitzone:w.zoneAendern?zone:'',schutz:w.schutz,name:neu()&&!w.schutz?'':w.name,passwort:neu()&&!w.schutz?'':w.passwort}); }
+  catch(e){ fehler=e.message; if(sys&&!nochmal){ zeig(); return; } }
+  w.passwort=w.passwort2=''; folge();
+}
+let logAuf=false;
+async function folge(){
+  let s; try{ s=await api('stand'); }catch(e){ setTimeout(folge,2000); return; }
+  if(s.fertig) return fertig(s);
+  const st={'':'<span class="marke grau">Wartet</span>',laeuft:'<div class="dreh" role="img" aria-label="Läuft"></div>',fertig:'<span class="marke">Fertig</span>',fehler:'<span class="marke nein">Fehler</span>'};
+  const oben=m.querySelector('pre')?.scrollTop;
+  m.innerHTML=`<h1>${s.fehler?'Das hat nicht geklappt':'Wird installiert …'}</h1><p>${s.fehler?'Was schon fertig ist, bleibt erhalten. Du kannst es gefahrlos noch einmal versuchen.':'Du kannst diese Seite schließen und später wieder öffnen.'}</p>
+  <div class="karte" aria-live="polite">${s.schritte.map(x=>`<div class="zeile"><div><b>${E(x.t)}</b></div>${st[x.stand]}</div>`).join('')}</div>
+  ${s.fehler?`<div class="info err" role="alert">${E(s.fehler)}</div>`:''}
+  <details ${logAuf||s.fehler?'open':''} ontoggle="logAuf=this.open"><summary>Technisches Protokoll</summary><pre>${E(s.log.join('\n'))||'Noch leer'}</pre></details>
+  ${s.fehler?'<button class="haupt" id="weiter" onclick="start(true)">Erneut versuchen</button>':''}`;
+  const p=m.querySelector('pre'); if(p) p.scrollTop=p.scrollHeight;
+  if(!s.fehler) setTimeout(folge,1500);
+}
+function fertig(s){
+  const url=(s.ziel[0]==='s'?'https':'http')+'://'+location.hostname+s.ziel.replace(/^s/,'');
+  m.innerHTML=`<h1>AutoDash ist eingerichtet</h1><p>Unter dieser Adresse erreichst du dein Dashboard von jedem Gerät in deinem Heimnetz. Leg sie dir als Lesezeichen oder auf den Startbildschirm.</p>
+  <div class="info ok">${E(url)}</div>
+  <a class="haupt" href="${E(url)}" onclick="api('ende',{}).catch(()=>{})">Dashboard öffnen</a>
+  <p style="margin-top:1rem;font-size:15px">Der Assistent beendet sich dabei von selbst. FHEM startet künftig zusammen mit dem Server. Im Dashboard fügst du als Nächstes deine Geräte hinzu.</p>`;
+}
+async function laden(){
+  m.innerHTML='<h1>Einen Moment …</h1><p>Der Server wird geprüft.</p>';
+  try{ sys=await api('pruefen'); }catch(e){ m.innerHTML=`<h1>Keine Verbindung</h1><div class="info err">${E(e.message)}</div><button class="haupt" onclick="laden()">Erneut versuchen</button>`; return; }
+  if(sys.lauf) return folge();
+  zeig();
+}
+if(ANGEMELDET) laden();
+else m.innerHTML=`<h1>AutoDash einrichten</h1><p>Gib den Code ein, der auf dem Server im Fenster von start.sh steht.</p>${/code=/.test(location.search)?'<div class="info err" role="alert">Dieser Code passt nicht.</div>':''}<form action="/" method="get"><label class="feld" for="c">Code</label><input id="c" name="code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required><button class="haupt">Weiter</button></form>`;
+</script></body></html>

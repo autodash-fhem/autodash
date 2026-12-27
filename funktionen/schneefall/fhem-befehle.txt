@@ -1,0 +1,3 @@
+defmod AutoDash.Updatetest dummy
+attr AutoDash.Updatetest room System
+set AutoDash.Updatetest angekommen

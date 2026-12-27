@@ -1,0 +1,138 @@
+/* Erscheinungsbild nach Material 3 mit halbtransparenten Flächen.
+   Liegt über style.css: Dort steht der Aufbau, hier Farbe, Form und Schrift. Alle Töne leiten
+   sich aus Akzentfarbe (--a) und Hintergrund (--w) ab, damit die Farbwahl weiter wirkt. */
+:root{
+  --font:"Google Sans","Google Sans Text",Roboto,"SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
+  --rm:16px;--rl:24px;--rx:28px;
+  --prim:color-mix(in oklab,var(--a) 72%,#000);--auf-prim:#fff;
+  --cont:color-mix(in oklab,var(--a) 24%,#fff);--auf-cont:color-mix(in oklab,var(--a) 48%,#000);
+  --glas:rgba(255,255,255,.64);--glas2:rgba(255,255,255,.5);--rand:rgba(255,255,255,.85);--leise:color-mix(in oklab,var(--t1) 7%,transparent);
+  --leiste-bg:rgba(255,255,255,.72);--linie:color-mix(in oklab,var(--t1) 10%,transparent);
+  --schatten:0 1px 2px rgba(30,20,10,.04),0 6px 20px rgba(30,20,10,.05);
+  --t3:color-mix(in oklab,var(--t2) 88%,var(--s));
+  --v1:color-mix(in oklab,var(--a) 34%,transparent);--v2:color-mix(in oklab,#3F8F9E 26%,transparent);--v3:color-mix(in oklab,#A0618F 18%,transparent);
+  --rollo:var(--auf-cont);--rollo-b:var(--cont);--regel:var(--auf-cont);--regel-b:var(--cont);--sensor:var(--auf-cont);--sensor-b:var(--cont);--ferien:var(--auf-cont);--ferien-b:var(--cont);--grau:var(--auf-cont);--grau-b:var(--cont);
+  --heiz:#B4481F;--heiz-b:color-mix(in oklab,#B4481F 16%,transparent);--licht:#735600;--licht-b:#FCEBAF;
+  --himmel:color-mix(in oklab,#7FB2CE 40%,#fff);--panzer:color-mix(in oklab,var(--a) 48%,#fff);--fuge:color-mix(in oklab,var(--a) 72%,#000);
+}
+html.mode-dark,html.werkzeug{
+  --prim:color-mix(in oklab,var(--a) 58%,#fff);--auf-prim:color-mix(in oklab,var(--a) 32%,#000);
+  --cont:color-mix(in oklab,var(--a) 34%,#17120d);--auf-cont:color-mix(in oklab,var(--a) 34%,#fff);
+  --glas:rgba(255,255,255,.075);--glas2:rgba(255,255,255,.05);--rand:rgba(255,255,255,.1);--leise:rgba(255,255,255,.08);--leiste-bg:color-mix(in srgb,var(--w) 66%,transparent);--linie:rgba(255,255,255,.1);
+  --t3:color-mix(in oklab,var(--t2) 88%,var(--s));--schatten:none;--v1:color-mix(in oklab,var(--a) 30%,transparent);--v2:color-mix(in oklab,#2F7F90 26%,transparent);--v3:color-mix(in oklab,#8A4F7C 22%,transparent);
+  --heiz:#FFB596;--heiz-b:rgba(255,160,120,.2);--licht:#F3CF5F;--licht-b:rgba(243,207,95,.22);
+  --himmel:#3F5C6C;--panzer:color-mix(in oklab,var(--a) 55%,#15100b);--fuge:color-mix(in oklab,var(--a) 40%,#fff);
+}
+/* Verlauf hinter allem. Weil er weich ist, brauchen Karten keine Unschärfe, nur die Leisten,
+   unter denen Inhalt durchläuft. Das hält ältere Tablets flüssig. */
+html{background:var(--w)}body{background:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 55% at 0% 0%,var(--v1),transparent 70%),radial-gradient(80% 50% at 100% 18%,var(--v2),transparent 72%),radial-gradient(90% 50% at 70% 100%,var(--v3),transparent 72%),var(--w)}
+html.werkzeug{--w:#17130E;--s:#28211A;--s2:#30281F;--s3:#3A3126;--t1:#F3EADC;--t2:#C9B9A2;--br:rgba(255,255,255,.1);--br2:rgba(255,255,255,.18)}html.werkzeug,html.werkzeug body{background:var(--w)}html.werkzeug body{background:none}.werkzeug #app{color:var(--t1)}.werkzeug .b-kopf p,.werkzeug .b-seite small{color:var(--t2)}.werkzeug .b-zurueck{color:var(--t1)}
+button,input,select,textarea{font-family:var(--font)}
+:focus-visible{outline:2.5px solid var(--prim);outline-offset:2px}
+
+/* Titel */
+.b-kopf{padding:20px 1.25rem 12px;gap:10px}.b-kopf h1{font-size:34px;font-weight:500;letter-spacing:-.8px;line-height:1.12}.b-kopf.unter h1,.dash-header h1{font-size:27px!important;font-weight:500;letter-spacing:-.5px;line-height:1.16}
+.dash-header{padding:20px 1.25rem 12px!important;gap:10px}.b-kopf p,.dash-header .sub{font-size:15px;margin-top:3px}
+.b-zurueck,.b-kopf .icon-btn,.dash-header .icon-btn{width:46px;height:46px;margin:0;border:0;border-radius:23px;background:var(--glas);color:var(--t1)}html.mode-dark .b-zurueck{color:var(--t1)}.b-zurueck i{font-size:24px}.icon-btn i{color:var(--t1)}
+.icon-btn{border:0;background:var(--leise);border-radius:14px}.icon-btn:hover{background:var(--leise)}
+.b-ueber{margin:10px 4px -2px}.b-ueber h2,h2.te-h{font-size:15px;font-weight:600;color:var(--t2)}
+.section-label,.field-label{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--t2);margin-bottom:8px}
+
+/* Flächen */
+.b-karte,.dev-card,.b-kachel,.b-gross,.b-art,.b-raum,.b-mini,.b-breit,.b-wahl,.gv-wahl,.room-edit-row,.ga-pre{background:var(--glas);border:1px solid var(--rand);border-radius:26px;box-shadow:var(--schatten)}
+.b-karte{padding:18px}.b-kachel:active,.b-gross:active,.b-art:active,.b-raum:active,.b-mini:active,.b-breit:active{background:var(--glas2)}
+.b-kachel,.b-gross,.b-art,.b-raum,.b-mini,.b-breit,.b-rund,.btn-primary,.go-btn,.back-btn,.gv-knopf{transition:transform .18s cubic-bezier(.2,0,0,1),background .15s,border-radius .18s}
+.b-kachel:active,.b-gross:active,.b-art:active,.b-raum:active,.b-mini:active{transform:scale(.97)}.btn-primary:active,.go-btn:active,.b-rund:active{border-radius:14px!important}
+.b-breit{padding:14px 16px}.b-breit.flach,.ga-werte{background:var(--leise);border:0;box-shadow:none;border-radius:18px}
+.b-karte.b-liste,.dev-card.ga-liste{padding-top:4px;padding-bottom:4px}
+.b-zeile,.b-liste .ga-zeile,.b-liste>div+.dev-card-drag,.b-liste>div+.b-eintrag,.te-z,.te-tag,.en-z,.gv-schalter,.gp-timer,.bl-tab th,.bl-tab td,.cm-ziel{border-top-color:var(--linie)}
+.b-karte .b-karte,.dev-card .dev-card{box-shadow:none}
+.b-seite b,.b-mini span,.b-karte b{font-weight:550}.b-raster{gap:12px}.b-raster.vier{gap:9px}.b-seite{gap:16px}
+/* Haltung: ein Ton für alle Symbole, Farbe nur für Zustände (heizt, Licht an, Warnung) */
+.b-fleck{background:var(--cont);color:var(--auf-cont);border-radius:16px}.b-fleck.rund{border-radius:50%}.b-fleck i{font-size:23px;font-weight:400}
+.b-breit.voll,.b-breit.b-band{background:var(--cont);border-color:transparent;color:var(--auf-cont)}.b-breit.voll b,.b-breit.b-band b{color:var(--auf-cont)}.b-breit.voll small,.b-breit.b-band small{color:color-mix(in oklab,var(--auf-cont) 84%,var(--cont))}.b-breit.voll>i,.b-breit.b-band>i{color:var(--auf-cont)}.b-band .b-fleck{background:var(--auf-cont);color:var(--cont)}
+.b-breit.voll.f-heiz{background:var(--heiz-b)}.b-breit.voll.f-heiz b,.b-breit.voll.f-heiz>i{color:var(--heiz)}
+.b-breit.dunkel{background:color-mix(in oklab,var(--t1) 90%,var(--a));border:0}html.mode-dark .b-breit.dunkel{background:var(--glas)}.b-breit.dunkel .b-fleck{background:rgba(255,255,255,.16);color:#fff}.b-breit.dunkel small{color:rgba(255,255,255,.78)}.b-breit.dunkel>i{color:#fff}
+.b-marke{background:var(--auf-cont);color:var(--cont);font-weight:600}.b-marke.fest{background:var(--fb,var(--cont));color:var(--f,var(--auf-cont))}
+.b-lampe{background:var(--cont);color:var(--auf-cont)}.b-lampe.an{background:#FFD75E;color:#3B2D00}.b-raum.hell,.b-etage button.hell{background:var(--licht-b)}
+.b-wetter{padding:16px 20px}.b-wetter b{font-size:44px;font-weight:400!important;letter-spacing:-2px}.b-bogen .weg{stroke:var(--prim)}.b-bogen circle{fill:var(--prim)}.b-bogen .ganz{stroke:var(--linie);stroke-dasharray:none}.b-bogen .boden{stroke:var(--linie)}
+.b-art{padding:16px 8px 14px}.b-raum{padding:14px}.b-gross{padding:16px}.b-kurve .fl{fill:var(--cont)}.b-kurve .li{stroke:var(--auf-cont)}
+.b-ring b{font-weight:550!important}.b-ring .spur{stroke:var(--leise)}
+.b-fenster .glas{stroke:none}.b-fenster .kreuz{stroke:rgba(255,255,255,.75);stroke-width:1.5}.b-fenster .fuge{stroke:color-mix(in oklab,var(--fuge) 45%,var(--panzer))}html.mode-dark .b-fenster .kreuz{stroke:rgba(255,255,255,.2)}html.mode-dark .b-fenster .fuge{stroke:rgba(0,0,0,.28)}
+.b-tag>div{background:var(--leise);border-radius:13px}.b-tag i{background:var(--prim);border-radius:13px}.b-tag i.offen{background:linear-gradient(90deg,var(--prim) 55%,transparent)}
+.b-sonne{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--leise) calc(var(--auf) - 5%),var(--prim) calc(var(--auf) + 4%),var(--prim) calc(var(--unter) - 4%),var(--leise) calc(var(--unter) + 5%))}.b-sonne i{border-color:var(--t1);background:var(--w)}
+/* Startansicht nach Stockwerken */
+.b-haus{max-width:none}.b-haus .b-ueber{margin:18px 4px 10px}.b-haus .b-ueber:first-child{margin-top:4px}.b-waende{margin:0;border:0;background:none;display:flex;flex-direction:column;gap:8px}.b-etage{border:0;gap:8px}.b-etage button{border-radius:22px;background:var(--glas);border:1px solid var(--rand);padding:13px;box-shadow:var(--schatten)}.b-etage.keller button{background:var(--glas)}
+.b-wahl svg{fill:var(--cont);stroke:none}.b-wahl.an{border:2px solid var(--prim);background:var(--glas)}
+
+/* Tasten */
+.btn-primary,.go-btn,.b-neu{background:var(--prim);color:var(--auf-prim)!important;border-radius:28px;font-weight:600}.btn-primary{min-height:48px;padding:0 20px}.go-btn{min-height:56px;font-size:16px}.b-neu{min-height:48px;padding:0 20px 0 14px;border-radius:24px}.btn-primary:hover,.go-btn:hover{opacity:1}.b-neu i{color:inherit}
+.go-btn.gv-weg{background:#A4371A;color:#fff!important}
+.back-btn,.gv-knopf,.te-los,.en-zahl,.ferien-knoepfe button{background:var(--cont);color:var(--auf-cont)!important;border:0;border-radius:26px;font-weight:600}.back-btn{min-height:50px;font-size:15px}.back-btn:hover{background:var(--cont)}.gv-knopf{padding:0 18px}.ferien-knoepfe button.voll{background:var(--prim);color:var(--auf-prim)!important}
+.b-text{color:var(--prim)!important}html.mode-dark .b-text{color:var(--prim)!important}.ga-text-knopf,.ga-klein{color:var(--prim)!important}
+.b-rund{width:48px;height:48px;border:0;background:var(--cont);color:var(--auf-cont)!important}html.mode-dark .b-rund:not(.voll){color:var(--auf-cont)!important}.b-rund.voll{background:var(--prim);color:var(--auf-prim)!important}
+.gp-modus button{border:0;border-radius:22px;background:var(--leise);min-height:48px}.gp-modus button[aria-pressed=true]{background:var(--prim);color:var(--auf-prim)}
+.room-icon-btn,.room-edit-btn{border:0;background:var(--leise);color:var(--t1);border-radius:12px}.room-edit-btn{width:34px;height:36px;font-size:16.5px}.room-edit-btns{gap:4px}.room-edit-row{padding:10px 12px}.room-edit-btn.active{background:var(--cont);color:var(--auf-cont)}.room-icon-btn{width:42px;height:42px;background:var(--cont);color:var(--auf-cont);border-radius:14px}
+.gv-fuss{background:var(--leiste-bg);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:0;border-radius:28px;margin:0 12px}.gv-fuss button{border:0;border-radius:24px;background:var(--cont);color:var(--auf-cont)}
+/* Auswahl nebeneinander: verbundene Gruppe, die gewählte Taste ist rund und gefüllt */
+.b-seg,.seg-control{background:none;padding:0;gap:3px}.b-seg button,.seg-control button{min-height:46px;border-radius:10px;background:var(--leise);color:var(--t1);font-size:14.5px;font-weight:550;transition:border-radius .2s cubic-bezier(.2,0,0,1),background .15s}
+.b-seg button:first-child,.seg-control button:first-child{border-radius:23px 10px 10px 23px}.b-seg button:last-child,.seg-control button:last-child{border-radius:10px 23px 23px 10px}
+.b-seg button[aria-pressed=true],.seg-control button.active,.te-seg .b-seg button[aria-pressed=true]{background:var(--prim);color:var(--auf-prim);border-radius:23px;box-shadow:none}.te-seg .b-seg button[aria-pressed=false]{background:var(--leise)}
+.chip,.ftag{border:0;background:var(--leise);color:var(--t1);border-radius:14px;min-height:40px;font-size:14px;padding:8px 16px;font-weight:550}.chip.on,.ftag.on{background:var(--prim);color:var(--auf-prim)}html.mode-dark .chip.on{background:var(--prim);color:var(--auf-prim)}
+/* Schalter in der Form von Material 3 */
+.toggle{width:52px;height:32px}.toggle-slider{border-radius:16px;background:var(--leise);box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--t2) 65%,transparent)}.toggle-slider::before{width:16px;height:16px;left:8px;top:8px;background:color-mix(in oklab,var(--t2) 85%,transparent);transition:transform .22s cubic-bezier(.2,0,0,1),width .15s,height .15s,background .15s}
+.toggle input:checked+.toggle-slider{background:var(--prim);box-shadow:none}.toggle input:checked+.toggle-slider::before{width:24px;height:24px;left:4px;top:4px;transform:translateX(20px);background:var(--auf-prim)}.toggle input:focus-visible+.toggle-slider{outline:2.5px solid var(--prim);outline-offset:2px}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--prim)}
+
+/* Auswahlchips und Wochenplan */
+.chip{display:inline-flex;align-items:center;justify-content:center}.ga-chips button{border:0;background:var(--leise);border-radius:14px;font-weight:550}.ga-chips button.an{background:var(--prim);color:var(--auf-prim);border-radius:22px}
+label.go-btn,label.btn-primary{display:flex;align-items:center;justify-content:center}
+.wp-karte,.wp-gruppe,.wp-plan{background:var(--glas);border:1px solid var(--rand);border-radius:26px}.wp-gruppe{min-height:52px;border-radius:18px;padding:0 16px}.wp-gruppe.an{border:2px solid var(--prim)}.wp-plan{border-radius:18px}
+.wp-select,.wp-wert select{background:var(--glas);border:1px solid var(--rand);border-radius:16px;min-height:48px}.wp-tage{gap:3px}.wp-tage button{height:46px;border:0;border-radius:10px;background:var(--leise);color:var(--t1)}.wp-tage button.an{background:var(--prim);color:var(--auf-prim);border-radius:23px}
+.wp-mini,.wp-balken{background:var(--leise)}.wp-mini{border-radius:7px}.wp-balken{border-radius:14px}.wp-mini i,.wp-teil>i,.wp-zeit i{background:var(--prim)}.wp-teil.an{box-shadow:inset 0 0 0 2px var(--prim);border-radius:12px}.wp-teil>i{border-radius:12px}.wp-griff::before{border-color:var(--prim)}.wp-griff span{color:var(--auf-cont);background:var(--cont)}.wp-griff.zieht span{background:var(--prim);color:var(--auf-prim)}
+.wp-regler button,.wp-fuss button{border:0;background:var(--cont);color:var(--auf-cont);border-radius:23px}.wp-fuss button{height:48px;border-radius:24px}.wp-zeile,.wp-fuss,.wp-geraet{border-color:var(--linie)}
+[onclick^="wp"][style*="border:1px solid var(--br2)"],[onclick^="wp"][style*="border:0.5px solid var(--br2)"]{border:0!important;background:var(--cont)!important;color:var(--auf-cont)!important;border-radius:24px!important}
+/* Kopf der Ferienseite, dort fest im Aufbau hinterlegt */
+[style*="background:var(--a2);color:#fff;border-radius:var(--rl)"]{background:var(--cont)!important;color:var(--auf-cont)!important;border-radius:28px!important;padding:20px!important}[style*="background:var(--a2);color:#fff"] [style*="rgba(0,0,0,.25)"]{background:color-mix(in oklab,var(--auf-cont) 12%,transparent)!important}[style*="background:var(--a2);color:#fff"] div[style*="grid"]{background:none!important;padding:0!important}
+[style*="background:var(--a2);color:#fff"] button{background:color-mix(in oklab,var(--auf-cont) 10%,transparent)!important;color:var(--auf-cont)!important;border-radius:23px!important;height:46px!important}[style*="background:var(--a2);color:#fff"] button[aria-pressed=true]{background:var(--prim)!important;color:var(--auf-prim)!important}
+[style*="color:var(--a);font:600"]{color:var(--prim)!important}select[style*="background:var(--s)"],input[style*="background:var(--s)"]{background:var(--leise)!important;border:0!important}
+
+.b-aussen select{background:var(--leise);border:0;border-radius:14px;min-height:48px}.room-editor>.chip-bar{margin-left:0;margin-right:0;padding:0}
+/* Eingaben */
+.ga-feld,.add-room-row input,.url-row input,.b-zeile select,.b-suche,.assign-row select{border:1px solid var(--rand);background:var(--glas);border-radius:16px;min-height:52px;font-size:16px;color:var(--t1)}.b-zeile select{min-height:44px;background:var(--leise);border:0;border-radius:14px}
+.ga-feld:focus,.add-room-row input:focus,.url-row input:focus{outline:2px solid var(--prim);outline-offset:-1px}.b-suche,input[type=search].ga-feld{border-radius:26px;padding-left:20px}
+option,optgroup{background:var(--s);color:var(--t1)}
+.info-box{border:0!important;border-radius:20px;padding:14px 18px;font-size:14px;line-height:1.45}.info-box.warn{background:color-mix(in oklab,#E0A100 24%,transparent);color:var(--t1)}.info-box.err{background:color-mix(in oklab,#C8371B 20%,transparent);color:var(--t1)}.info-box.ok{background:color-mix(in oklab,#2F8F52 20%,transparent);color:var(--t1)}.info-box:not(.warn):not(.err):not(.ok){background:var(--leise);color:var(--t1)}
+#cmd-toast{pointer-events:none;border-radius:26px!important;padding:14px 22px!important;font-size:14px!important;bottom:112px!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important}
+
+/* Navigation: schwebende Leiste */
+:root .mit-leiste,.mit-leiste{--leiste:calc(92px + env(safe-area-inset-bottom))}
+.bnav{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:7px;border:1px solid var(--rand);border-radius:36px;background:var(--leiste-bg);backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7);box-shadow:0 8px 32px rgba(20,12,4,.16)}
+.bnav-item{min-height:56px;border-radius:29px;gap:1px;font-size:12.5px;color:var(--t2);transition:background .2s}.bnav-item span{width:auto;height:27px}.bnav-item i{font-size:23px}
+.bnav-item.active,html.mode-dark .bnav-item.active{background:var(--cont);color:var(--auf-cont);font-weight:600}.bnav-item.active span{background:none}
+/* Blätter von unten */
+[style*="position:fixed;inset:0"]>div,.wp-wahl-blatt{border-radius:32px 32px 0 0!important}
+
+/* Einrichtung */
+.en-kopf,html.mode-dark .en-kopf{background:none;color:var(--t1);padding:calc(34px + env(safe-area-inset-top)) 1.25rem 10px}.en-kopf small{color:var(--t2);font-size:14px;font-weight:600}.en-kopf h1{font-size:42px;font-weight:450;letter-spacing:-1.4px;line-height:1.06;margin-top:44px;hyphens:manual}.en-kopf p{color:var(--t2);font-size:16px;margin-top:12px}
+.en-kopf dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;border:0;padding:0;margin-top:26px}.en-kopf dl>div{background:var(--glas);border:1px solid var(--rand);border-radius:22px;padding:14px 16px;box-shadow:var(--schatten);min-width:0}.en-kopf dd{font-size:21px;font-weight:500;letter-spacing:-.4px;white-space:nowrap}.en-kopf dt{color:var(--t2)}
+.b-karte.en-tab{padding:0;background:none;border:0;box-shadow:none;display:flex;flex-direction:column;gap:3px;border-radius:0}.en-z{min-height:70px;padding:12px 16px;border:1px solid var(--rand);background:var(--glas);border-radius:8px}.en-z:first-child{border-top:1px solid var(--rand);border-radius:26px 26px 8px 8px}.en-z:last-child{border-radius:8px 8px 26px 26px}.en-z:only-child{border-radius:26px}button.en-z:active{background:var(--glas2)}
+.en-z>i:first-child,.en-z>.en-nr{width:42px;height:42px;border-radius:50%;background:var(--cont);color:var(--auf-cont);display:flex;align-items:center;justify-content:center;font-size:21px}.en-z>.en-nr{font:600 16px var(--font)}
+.en-seite .b-fleck{width:44px;height:44px;background:var(--cont);color:var(--auf-cont)}.en-seite .b-karte:not(.en-tab),.en-seite .b-breit,.en-seite .b-wahl{border-radius:26px}
+.en-weg{gap:5px;padding-top:calc(16px + env(safe-area-inset-top))}.en-weg i{height:6px;background:var(--leise)}.en-weg i.an{background:var(--prim)}
+.en-fuss{background:none;padding-top:10px}.en-fuss .go-btn{box-shadow:0 8px 24px color-mix(in oklab,var(--prim) 32%,transparent)}
+.b-karte.en-gruppe{padding:2px 16px}.en-seite .field-label{display:block;margin-bottom:8px}.en-farben button{border-radius:18px;width:52px;height:52px}.en-farben i{border-radius:50%;transition:border-radius .2s}.en-farben button[aria-pressed=true]{border-color:var(--prim)}.en-farben button[aria-pressed=true] i{border-radius:12px}
+.en-raum input{font-weight:550}.te-punkt{background:#3E9B62}.cm-balken{height:12px;background:var(--leise)}.cm-balken i{background:var(--prim)}
+@media(prefers-reduced-motion:no-preference){@keyframes auf{from{opacity:0;transform:translateY(10px)}}.auf>*{animation:auf .32s cubic-bezier(.2,0,0,1) backwards}}
+@supports not (background:color-mix(in oklab,red,blue)){:root{--prim:var(--a2);--cont:var(--a3);--auf-cont:var(--a2);--leise:var(--s3);--linie:var(--br);--v1:var(--a3);--v2:transparent;--v3:transparent;--panzer:#D9B98C;--fuge:var(--a2)}}
+/* Werkzeugkasten im selben Bau, nur immer dunkel */
+.b-seite .wk-stand,.wk-karte,.b-seite .wk-raster button{background:var(--glas);border:1px solid var(--rand);border-radius:24px}.wk-raster i{color:var(--auf-cont)}.wk-cmd{background:rgba(0,0,0,.35);border:1px solid var(--rand);border-radius:28px;padding:7px 7px 7px 18px}.wk-cmd span{color:var(--prim)}.b-seite .wk-cmd button{background:var(--prim);color:var(--auf-prim);border-radius:22px;padding:0 18px;font-weight:600}.wk-cmd:focus-within{outline-color:var(--prim)}.werkzeug .cmd-log{background:rgba(0,0,0,.35);border-radius:20px}.wk-karte .b-zwei+.b-zwei{border-top-color:var(--linie)}
+@media(max-width:359px){.b-gross{padding:14px 12px}.b-gross .b-fenster{width:32px;height:auto}.b-karte{padding:16px 14px}.b-kopf h1{font-size:30px}.en-kopf h1{font-size:36px}}
+@media(min-width:700px){.en,.en-seite,.en-kopf,.en-fuss,.en-weg{width:100%;max-width:640px;margin-left:auto;margin-right:auto}.bnav{max-width:520px}}
+label.field-label{display:block}.b-zeile input[type=checkbox]{width:23px;height:23px;flex:none;margin:0}
+.gp-absenk{margin-bottom:12px;color:var(--t1);font-family:var(--font)}.gp-absenk b{font-size:15.5px}.gp-absenk small{color:var(--t2);font-size:13.5px;line-height:1.35}
+.b-zeile input[type=radio]{width:23px;height:23px;flex:none;accent-color:var(--prim)}
+
+#nv-knopf{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);box-sizing:border-box;padding:7px 7px 7px 18px;border-radius:30px;background:var(--auf-cont);color:var(--cont);font:500 15px var(--font);box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap}#nv-knopf>i{font-size:20px}#nv-knopf button{height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--cont);color:var(--auf-cont);font:600 15px var(--font);cursor:pointer}#nv-knopf button.zu{width:44px;padding:0;margin-left:-6px;background:none;color:inherit}
+@media(max-width:370px){#nv-knopf>i{display:none}#nv-knopf{font-size:14px;gap:8px}#nv-knopf button{padding:0 14px}}
