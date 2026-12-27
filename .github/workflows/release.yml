@@ -19,7 +19,10 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.tar.gz --title "AutoDash $GITHUB_REF_NAME" --generate-notes
+        # Wer das Release auf der GitHub-Seite anlegt, setzt damit den Tag; dann kommen hier nur die Pakete dazu
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "AutoDash $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.tar.gz --clobber
       # Zweig "pakete": daraus lädt AutoDash Module und neue Versionen (functions/quelle.js)
       - name: Katalog veröffentlichen
         if: github.ref_type == 'tag'

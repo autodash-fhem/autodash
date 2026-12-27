@@ -60,7 +60,7 @@ Die Pakete liegen im Zweig `pakete`, mit `katalog.json` als Verzeichnis. Wer das
 ### Neue Version veröffentlichen
 
 1. Version an drei Stellen gleich setzen: `grundsystem/paket.json`, `BUILD_VERSION` in `core.js`, `?v=` in `index.html`.
-2. Einen Tag mit derselben Version setzen, zum Beispiel `v64`. GitHub baut daraus das Release.
+2. Unter **Releases → Draft a new release** einen neuen Tag mit derselben Version anlegen, zum Beispiel `v104`, und veröffentlichen. GitHub baut die Pakete und erneuert den Katalog.
 
 ### Eigene Funktion
 
