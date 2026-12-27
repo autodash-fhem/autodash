@@ -247,7 +247,8 @@ const gvSchlaeft=d=>d.Internals?.TYPE==='EnOcean'?/sensor|roomCtrl/i.test(d.Attr
 const gvStumm=d=>{ const t=Math.max(0,...Object.values(d.Readings||{}).map(r=>Date.parse(String(r.Time||'').replace(' ','T'))||0)); return t?(Date.now()-t)/36e5:0; };
 function gvProblem(d){
   const r=d.Readings||{}, w=k=>String(r[k]?.Value??''), b=parseFloat(w('batteryPercent')||w('params_devicepower_0_battery_percent')||w('battery_percent')||'NaN');
-  if(gvSchlaeft(d)){ const h=gvStumm(d); if(h>24) return h<48?'Seit gestern kein Kontakt':`Seit ${Math.floor(h/24)} Tagen kein Kontakt`; }
+  const a=messAlter(d); if(a?.alt) return stilleText(a.h); // functions/aktuell.js
+  if(gvSchlaeft(d)){ const h=gvStumm(d); if(!a&&h>24) return stilleText(h); }
   else if(/dead/.test(w('Activity'))||/^(unreachable|offline|disconnected|dead|missing ack)/i.test(d.Internals?.STATE||'')||/^(offline|unreachable)$/i.test(w('presence')+w('LWT')+w('online').replace(/^false$/,'offline'))) return 'Nicht erreichbar';
   if(/^(low|critical|empty|nok)/i.test(w('battery')+w('batteryState'))||b<15) return 'Batterie fast leer';
   return '';
@@ -389,6 +390,7 @@ function gvAnzeigeHtml(){
       +(heiz&&!virt&&hasTemperatureReading(d)?gvSchalter('Zusätzlich als Sensor zeigen','Die Temperatur erscheint auch unter „Sensoren“',S.sensorDuplicates?.has(n),`toggleSensorDuplicate('${n}',this.checked)`):''))}
     ${virt?sel('gv-feu','Luftfeuchte kommt von',S.humidityMap?.[n]||'',[['','Keinem Sensor'],...feuchte],`setHumiditySource('${n}',this.value)`):''}
     ${heiz?sel('gv-ist','Gemessene Temperatur',c.actualReading||'',ro,`setDeviceThermoReading('${n}','actualReading',this.value)`)+sel('gv-soll','Zieltemperatur',c.targetReading||'',ro,`setDeviceThermoReading('${n}','targetReading',this.value)`):''}
+    ${messAlter(d)?sel('gv-alter','Als überholt melden',String(c.alterGrenze??''),[['',`Automatisch (nach ${(h=>h<48?h+' Stunden':h/24+' Tagen')(messGrenze({...d,Internals:{...d.Internals,NAME:''}}))})`],['1','Nach 1 Stunde'],['3','Nach 3 Stunden'],['6','Nach 6 Stunden'],['12','Nach 12 Stunden'],['24','Nach 1 Tag'],['72','Nach 3 Tagen'],['0','Nie']],`gvAlter(this.value)`):''}
     ${kan.length>1?gvUeber('Kanäle benennen')+kan.map(k=>`<input class="ga-feld gv-eng" type="text" aria-label="Kanal ${k}" placeholder="Kanal ${k}" value="${E(c.channelLabels?.[k]||'')}" oninput="setChannelLabel('${n}',${k},this.value)">`).join(''):''}
     ${werte.length?gvUeber('Zusätzliche Werte auf der Karte')+gvListe(zeig.map(k=>gvSchalter(rlRead(k)||k,String(st[k]??'').slice(0,60),c.visibleReadings.includes(k),`gvWert('${E(k)}',this.checked)`)).join(''))+(zeig.length<werte.length?`<button class="back-btn" onclick="GV.alleWerte=true;renderVerwaltung()">Alle ${werte.length} Werte zeigen</button>`:''):''}`];
 }
@@ -398,6 +400,7 @@ function gvKategorie(id){
   if(id==='+'){ const n=(prompt('Name der Kategorie:','')||'').trim(); if(!n){ renderVerwaltung(); return; } S.deviceCategories=S.deviceCategories||[]; const da=S.deviceCategories.find(c=>c.name.toLowerCase()===n.toLowerCase()); id=da?da.id:'cat'+Date.now(); if(!da) S.deviceCategories.push({id,name:n,icon:'ti-tag',order:S.deviceCategories.reduce((m,c)=>Math.max(m,c.order||0),0)+10}); }
   assignDeviceCategory(GV.dev,id); renderVerwaltung();
 }
+function gvAlter(v){ const c=ensureDeviceConfig(GV.dev); if(v==='') delete c.alterGrenze; else c.alterGrenze=Number(v); saveConfig(); renderVerwaltung(); }
 function gvZeigen(an){ S.selectedIds[an?'add':'delete'](GV.dev); saveConfig(); }
 function gvAnheften(an){ S.homePinnedDevices=(S.homePinnedDevices||[]).filter(x=>x!==GV.dev); if(an) S.homePinnedDevices.push(GV.dev); saveConfig(); }
 function gvWert(k,an){ const c=ensureDeviceConfig(GV.dev); c.visibleReadings=c.visibleReadings.filter(x=>x!==k); if(an) c.visibleReadings.push(k); saveConfig(); }
@@ -506,4 +509,4 @@ function gvRoh(){ gvLauf('Wird geladen …',async()=>{ GV.roh=GV.roh?'':await fh
 const openDeviceConfig=n=>gvOeffnen(n), openAdminDeviceInspector=n=>window.gvTechnik(n);
 Object.assign(window,{gvProblem,gvDa,gvHex,GV,GV_SYS,openDeviceConfig,openAdminDeviceInspector,gvLauf,gvZeile,gvDev,gvTitel,gvTyp,gvStand,gvRaum,gvGeraete,gvUeber,gvListe,gvSchalter,gvRadio,gvAttrErlauben,gvBestand,gvHeim});
 FHEM.registerScreen({id:'verwaltung',render:renderVerwaltung});
-[gvTu,gvNeuLaden,gvSichern,gvAnlegen,gvKorbLesen,gvKorbSchreiben,gvBetroffen,gvEntfernen,gvZurueck,gvUmbenennen,gvErsetzen,gvStellen,gvZeige,gvWegZurueck,gvOeffnen,renderVerwaltung,gvListeInnen,gvFilter,gvModus,gvAn,gvAusblenden,gvMehrereRaum,gvSperren,gvNamen,gvTechHinweis,gvRaumTipp,gvNamenSpeichern,gvTypSetzen,gvKategorie,gvZeigen,gvAnheften,gvWert,gvSymbole,gvSymbol,gvLoeschenStart,gvNurAus,gvLoeschenTun,gvRegelOeffnen,gvRegelBild,gvRegelWahl,gvRegelWeiter,gvAlleVorschlaege,gvZurueckholen,gvKorbLeeren,gvErsetzenStart,gvErsetzenTun,gvAttr,gvBefehl,gvDef,gvRoh].forEach(f=>{ window[f.name]=f; });
+[gvTu,gvNeuLaden,gvSichern,gvAnlegen,gvKorbLesen,gvKorbSchreiben,gvBetroffen,gvEntfernen,gvZurueck,gvUmbenennen,gvErsetzen,gvStellen,gvZeige,gvWegZurueck,gvOeffnen,renderVerwaltung,gvListeInnen,gvFilter,gvModus,gvAn,gvAusblenden,gvMehrereRaum,gvSperren,gvNamen,gvTechHinweis,gvRaumTipp,gvNamenSpeichern,gvTypSetzen,gvKategorie,gvZeigen,gvAlter,gvAnheften,gvWert,gvSymbole,gvSymbol,gvLoeschenStart,gvNurAus,gvLoeschenTun,gvRegelOeffnen,gvRegelBild,gvRegelWahl,gvRegelWeiter,gvAlleVorschlaege,gvZurueckholen,gvKorbLeeren,gvErsetzenStart,gvErsetzenTun,gvAttr,gvBefehl,gvDef,gvRoh].forEach(f=>{ window[f.name]=f; });

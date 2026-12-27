@@ -25,7 +25,7 @@ function renderDevCard(dev,type){
   const sperre=html=>S.deviceConfig?.[name]?.locked?html.replace('class="dev-card"','class="dev-card gesperrt"'):html;
   // Tippen auf den Namen öffnet die Seite des Geräts (settings-menu.js)
   const mitName=html=>html.replace('class="dev-card','data-dev="'+escapeHtml(name)+'" class="dev-card');
-  if(typeof renderFn==='function') return mitName(sperre(renderFn(dev,{name,alias,icon,st})));
+  if(typeof renderFn==='function') return messKarte(mitName(sperre(renderFn(dev,{name,alias,icon,st}))),dev);
   // Kein renderCard gefunden: ein echter Fallback-Fall — kein registriertes
   // Geräteklassen-Modul erkennt diesen FHEM-Modultyp (anders als z.B.
   // "presence", das bewusst cardGeneric nutzt, aber eine eigene renderCard

@@ -139,4 +139,6 @@ label.field-label{display:block}.b-zeile input[type=checkbox]{width:23px;height:
 
 /* Wandthermostat */
 .wt-werte{margin:10px 0 0;display:grid;gap:6px}.wt-werte>div{display:flex;justify-content:space-between;gap:12px;font-size:14px}.wt-werte dt{color:var(--t2)}.wt-werte dd{margin:0;font-weight:550;text-align:right}
-#app .wt-alt .card-val{color:var(--t3);background:none}.wt-alt .temp-bar-fill{background:var(--t3);opacity:.45}.wt-hinweis{display:flex;gap:8px;margin:10px 0 0;font-size:14px;line-height:1.35;color:var(--t1)}
+.wt-hinweis,.ak-zeile{display:flex;gap:8px;margin:10px 0 0;font-size:14px;line-height:1.35;color:var(--t2)}.wt-hinweis,.ak-alt .ak-zeile{color:var(--t1)}
+/* Überholte Messwerte, siehe functions/aktuell.js */
+#app .ak-alt .card-val,#app .ak-alt .b-wert{color:var(--t3);background:none}.ak-alt .temp-bar-fill{background:var(--t3)!important;opacity:.45}.ak-alt .b-ring b{color:var(--t3)}.ak-alt .b-ring .wert{stroke:var(--t3);opacity:.45}.ak-klein{display:block;color:var(--t1)}.gp-jetzt .ak-warn{color:var(--t1)}

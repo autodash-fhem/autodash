@@ -3,7 +3,6 @@
 // deshalb steht auf der Karte, wann der Fühler zuletzt gefunkt hat.
 // Erkannt am FHEM-Modul und am Gerätenamen ("Wandthermostat.1").
 (()=>{
-  const ALT=24; // Stunden ohne Funk, danach gilt der Wert als überholt
   const zahl=(v,von,bis)=>{ const x=parseFloat(v); return x>=von&&x<=bis?x:NaN; };
   // Wunschtemperatur: vom Nutzer zugeordnet, vom Modul umgerechnet oder ein eigenes
   // userReading, das den Rohwert "setpoint" umrechnet. Sonst bleibt nur die Stellung des Knopfs.
@@ -18,9 +17,9 @@
     match:hay=>/EnOcean/i.test(hay)&&/thermostat|raumsensor|raumfühler/i.test(hay),
     renderCard(dev,{name,alias,icon,st}){
       const cfg=S.deviceConfig?.[name], feld=[cfg?.actualReading,'temperature','Temperatur'].find(r=>r&&!isNaN(parseFloat(st[r]))), ist=feld?parseFloat(st[feld]):NaN;
-      const w=wunsch(dev,st), zeit=dev.Readings?.[feld]?.Time||'', her=alterText(zeit), alt=!!zeit&&(Date.now()-Date.parse(zeit.replace(' ','T')))/36e5>ALT;
+      const w=wunsch(dev,st), a=messAlter(dev), her=a?.text, alt=!!a?.alt; // functions/aktuell.js
       const grad=x=>x.toFixed(1).replace('.',',')+'°', ort=x=>Math.max(0,Math.min(100,(x-10)*5)).toFixed(1)+'%';
-      return `<div class="dev-card${alt?' wt-alt':''}">
+      return `<div class="dev-card${alt?' ak-alt':''}">
         <div class="card-head"><div class="card-name"><i class="ti ${icon}" aria-hidden="true"></i>${alias}</div><div class="card-val">${isNaN(ist)?'–':grad(ist)}</div></div>
         <div class="temp-bar-wrap" aria-hidden="true"><div class="temp-bar-track"><div class="temp-bar-fill" style="width:${isNaN(ist)?0:ort(ist)};${alt?'':`background:${tempColor(ist)}`}"></div>${w.grad?`<div class="temp-bar-target" style="left:${ort(w.grad)}"></div>`:''}</div></div>
         <dl class="wt-werte">${w.grad?`<div><dt>Wunsch am Drehknopf</dt><dd>${grad(w.grad)}</dd></div>`:w.knopf!==undefined?`<div><dt>Drehknopf</dt><dd>${w.knopf} %</dd></div>`:''}<div><dt>Zuletzt gemeldet</dt><dd>${her||'noch nie'}</dd></div></dl>

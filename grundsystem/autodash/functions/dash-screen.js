@@ -91,11 +91,11 @@ function fuehlerWert(id){
 }
 // Ohne eigene Wahl: der Fühler des Sonnenschutzes, sonst ein Sensor mit passendem Namen oder Raum
 function aussenAutomatisch(L){
-  return [ssAussen(),...L.sensor.filter(id=>/(au(ß|ss)en|outdoor|vordach|garten|balkon)/i.test([id,nameVon(id),S.rooms.find(r=>r.deviceIds.includes(id))?.name].join(' ')))].find(id=>id&&!isNaN(fuehlerWert(id)));
+  return [ssAussen(),...L.sensor.filter(id=>/(au(ß|ss)en|outdoor|vordach|garten|balkon)/i.test([id,nameVon(id),S.rooms.find(r=>r.deviceIds.includes(id))?.name].join(' ')))].filter(id=>id&&!isNaN(fuehlerWert(id))).sort((a,b)=>messFrisch(b)-messFrisch(a))[0];
 }
 function aussenTemperatur(L){
   if(S.aussenSensor==='-') return NaN;
-  const id=S.aussenSensor||aussenAutomatisch(L); return id?fuehlerWert(id):NaN;
+  const id=S.aussenSensor||aussenAutomatisch(L); return id&&messFrisch(id)?fuehlerWert(id):NaN;
 }
 // Tageslauf der Sonne als Bogen, auch für die Wetterfunktion
 function sonnenBogenHtml(){
@@ -109,8 +109,8 @@ function sonnenBogenHtml(){
 }
 function wetterHtml(L){
   const eigen=FHEM.run('start.wetter',L); if(eigen!==undefined) return eigen;
-  const t=aussenTemperatur(L), bogen=sonnenBogenHtml(); if(isNaN(t)&&!bogen) return '';
-  return `<button class="b-karte b-wetter" onclick="goScreen('startseite')" aria-label="Außentemperatur und Sonnenstand, Anzeige ändern">${isNaN(t)?'<span></span>':`<span><b>${bGrad(t)}</b><small>draußen</small></span>`}${bogen}</button>`;
+  const t=aussenTemperatur(L), bogen=sonnenBogenHtml(), id=S.aussenSensor==='-'?'':S.aussenSensor||aussenAutomatisch(L), a=id&&messAlter(id); if(isNaN(t)&&!bogen&&!a?.alt) return '';
+  return `<button class="b-karte b-wetter" onclick="goScreen('startseite')" aria-label="Außentemperatur und Sonnenstand, Anzeige ändern">${isNaN(t)?`<span>${a?.alt?`<b>–</b><small>draußen, letzter Wert ${a.text}</small>`:''}</span>`:`<span><b>${bGrad(t)}</b><small>draußen</small></span>`}${bogen}</button>`;
 }
 // Kacheln für Gerätearten. Ohne eigene Auswahl: Rollläden, Heizung, Licht
 function artKacheln(L){
@@ -118,7 +118,7 @@ function artKacheln(L){
   const erst=['shutter','thermostat','light','switch','sensor'], rang=t=>(erst.indexOf(t)+1)||9;
   for(const t of currentTypeOrder().filter(t=>wahl.includes(t)||(t==='light'&&wahl.includes('switch'))).sort((a,b)=>rang(a)-rang(b))){
     if(t==='shutter'){ if(L.rollo.length){ const P=L.rollo.map(rolloPct), w=P.filter(p=>p!==null), auf=w.filter(p=>p>5).length; k(bFenster(w.length?w.reduce((a,b)=>a+b,0)/w.length:null,50,58),'Rollläden',w.length?auf+' offen':viele(L.rollo.length,'Gerät','Geräte'),'__shutters__'); } }
-    else if(t==='thermostat'){ if(L.heizung.length){ const W=L.heizung.map(id=>thermoWerte(isSensorDupId(id)?realNameFromDupId(id):id)), I=W.map(w=>w.ist).filter(x=>!isNaN(x)), m=I.reduce((a,b)=>a+b,0)/I.length, n=W.filter(w=>w.heizt).length; k(bRing(I.length?bGrad(m):'–',(m-10)/20,'heiz',58,7,15),'Heizung',n?viele(n,'heizt','heizen'):'Alle warm genug','__heating__'); } }
+    else if(t==='thermostat'){ if(L.heizung.length){ const W=L.heizung.map(id=>thermoWerte(isSensorDupId(id)?realNameFromDupId(id):id)), I=W.filter((w,i)=>messFrisch(L.heizung[i])).map(w=>w.ist).filter(x=>!isNaN(x)), m=I.reduce((a,b)=>a+b,0)/I.length, n=W.filter(w=>w.heizt).length; k(bRing(I.length?bGrad(m):'–',(m-10)/20,'heiz',58,7,15),'Heizung',n?viele(n,'heizt','heizen'):'Alle warm genug','__heating__'); } }
     else if(t==='light'||t==='switch'){ if(L.licht.length&&!out.licht){ out.licht=true; const n=L.licht.filter(lichtAn).length; k(`<span class="b-lampe f-licht${n?' an':''}">${bIcon('ti-bulb')}</span>`,'Licht und Schalter',n?n+' an':'Alles aus','__licht__'); } }
     else{ const l=t==='sensor'?L.sensor:t.startsWith('cat:')?L.ids.filter(id=>S.deviceCategoryOverride?.[id]===t.slice(4)):L.von(t); if(l.length) k(`<span class="b-lampe f-${t==='sensor'?'sensor':'grau'}">${bIcon(typeIcon(t))}</span>`,escapeHtml(artName(t)),viele(l.length,'Gerät','Geräte'),t==='sensor'?'__sensors__':'__type__'+t); }
   }
@@ -159,7 +159,7 @@ function geraeteHtml(L){
   let kacheln='';
   if(nachRaum) kacheln=S.rooms.filter(r=>r.deviceIds.some(id=>L.alle.has(id))).map((r,i)=>gross(fl(raumSymbol(r),RAUM_FARBEN[i%6]),escapeHtml(r.name),viele(r.deviceIds.filter(id=>L.alle.has(id)).length,'Gerät','Geräte'),r.id)).join('')+(L.ohneRaum.length?gross(fl('ti-dots','grau'),'Ohne Raum',viele(L.ohneRaum.length,'Gerät','Geräte'),'__unassigned__'):'')+gross(fl('ti-layout-grid','grau'),'Alle',viele(L.ids.length,'Gerät','Geräte'),'__all__');
   else{
-    const P=L.rollo.map(rolloPct).filter(p=>p!==null), I=L.heizung.map(temperaturVon).filter(x=>!isNaN(x)), m=I.reduce((a,b)=>a+b,0)/I.length, an=L.licht.filter(lichtAn).length, T=currentTypeLabels();
+    const P=L.rollo.map(rolloPct).filter(p=>p!==null), I=L.heizung.filter(messFrisch).map(temperaturVon).filter(x=>!isNaN(x)), m=I.reduce((a,b)=>a+b,0)/I.length, an=L.licht.filter(lichtAn).length, T=currentTypeLabels();
     if(L.rollo.length) kacheln+=gross(bFenster(100,38,50)+bFenster(50,38,50)+bFenster(0,38,50),'Rollläden',L.rollo.length+(P.length?`, davon ${P.filter(p=>p>5).length} offen`:''),'__shutters__');
     if(L.heizung.length) kacheln+=gross(bRing(I.length?bGrad(m):'–',(m-10)/20,'heiz',56,7,14),'Heizung',viele(L.heizung.length,'Thermostat','Thermostate'),'__heating__');
     if(L.licht.length) kacheln+=gross(fl('ti-bulb','licht')+fl('ti-plug-connected','grau'),'Licht und Schalter',L.licht.length+(an?`, davon ${an} an`:', alle aus'),'__licht__');
@@ -187,12 +187,12 @@ function nachRaum(ids){
 const gesperrt=id=>!!S.deviceConfig?.[id]?.locked;
 // Eine Zeile je Gerät, überall gleich: in den Listen, im Raum und angeheftet
 const rolloZeile=id=>{ const p=rolloPct(id), z=FHEM.run('rollo.zeile',id); return `<div class="b-zeile"><button class="b-haupt" onclick="gvOeffnen('${id}')">${bFenster(p,40,48)}<span><b>${nameHtml(id)}</b><small>${gesperrt(id)?'Gesperrt':z||rolloText(p)}</small></span></button>${gesperrt(id)?bIcon('ti-lock','leise'):bRund('ti-arrow-up',nameVon(id)+' auf',`rolloFahr('${id}','auf')`)+bRund(isSomfy(id)?'My':'50',nameVon(id)+(isSomfy(id)?' My: anhalten oder Lieblingsposition':' halb'),`rolloFahr('${id}','my')`)+bRund('ti-arrow-down',nameVon(id)+' zu',`rolloFahr('${id}','zu')`)}</div>`; };
-const heizZeile=id=>{ const n=isSensorDupId(id)?realNameFromDupId(id):id, w=thermoWerte(n); return `<div class="b-zeile"><button class="b-haupt" onclick="gvOeffnen('${n}')">${bRing(isNaN(w.ist)?'–':w.ist.toFixed(1).replace('.',','),(w.ist-10)/20,'heiz',52,6,14)}<span><b>${nameHtml(id)}</b><small>${isNaN(w.soll)?'':'Ziel '+bGrad(w.soll)}${FHEM.run('heizung.abgesenkt',n)?', abgesenkt':''}${w.heizt?`${bIcon('ti-flame','flamme')}heizt`:''}</small></span></button>${gesperrt(n)?bIcon('ti-lock','leise'):bRund('ti-minus',nameVon(id)+' kälter',`thermoUm('${n}',-.5)`)+bRund('ti-plus',nameVon(id)+' wärmer',`thermoUm('${n}',.5)`)}${FHEM.run('heizung.zeile',n)||''}</div>`; };
+const heizZeile=id=>{ const n=isSensorDupId(id)?realNameFromDupId(id):id, w=thermoWerte(n), a=messAlter(n); return `<div class="b-zeile${a?.alt?' ak-alt':''}"><button class="b-haupt" onclick="gvOeffnen('${n}')">${bRing(isNaN(w.ist)?'–':w.ist.toFixed(1).replace('.',','),(w.ist-10)/20,'heiz',52,6,14)}<span><b>${nameHtml(id)}</b><small>${isNaN(w.soll)?'':'Ziel '+bGrad(w.soll)}${FHEM.run('heizung.abgesenkt',n)?', abgesenkt':''}${w.heizt?`${bIcon('ti-flame','flamme')}heizt`:''}${a?.alt?`<span class="ak-klein">Messwert ${a.text}</span>`:''}</small></span></button>${gesperrt(n)?bIcon('ti-lock','leise'):bRund('ti-minus',nameVon(id)+' kälter',`thermoUm('${n}',-.5)`)+bRund('ti-plus',nameVon(id)+' wärmer',`thermoUm('${n}',.5)`)}${FHEM.run('heizung.zeile',n)||''}</div>`; };
 function wertZeile(id,x){
-  const n=isSensorDupId(id)?realNameFromDupId(id):id, st=S.deviceStates[n]||{}, d=geraetZu(n), t=x==='sensor'?temperaturVon(n):NaN, zahl=(...k)=>{ const f=k.find(k=>st[k]!==undefined&&!isNaN(parseFloat(st[k]))); return f?Math.round(parseFloat(st[f])):null; };
+  const n=isSensorDupId(id)?realNameFromDupId(id):id, st=S.deviceStates[n]||{}, d=geraetZu(n), a=x==='button'?null:messAlter(d), t=x==='sensor'?temperaturVon(n):NaN, zahl=(...k)=>{ const f=k.find(k=>st[k]!==undefined&&!isNaN(parseFloat(st[k]))); return f?Math.round(parseFloat(st[f])):null; };
   const f=x==='sensor'?zahl('humidity','hum','rh','params_humidity_0_rh'):null, b=zahl('battery','batteryPercent','params_devicepower_0_battery_percent','battery_percent'), k=x==='button'?tasterDruck(d,st):null;
-  const klein=k?(k.art?[k.taste,k.wann].filter(Boolean).join(', '):'Noch nicht gedrückt'):[f===null?'':`Luftfeuchte ${f} %`,b===null?'':`Batterie ${b} %`].filter(Boolean).join(', '), wert=k?k.art:isNaN(t)?(/_interface$/.test(x)&&window.fsStand?fsStand(String(st.state||''))[0]:st.state||'–'):bGrad(t);
-  return `<div class="b-zeile"><button class="b-haupt" onclick="gvOeffnen('${n}')">${bFleck(S.deviceConfig?.[n]?.icon||(isNaN(t)?typeIcon(x):'ti-temperature'),'sensor')}<span><b>${nameHtml(id)}</b>${klein?`<small>${escapeHtml(klein)}</small>`:''}</span></button>${isNaN(t)?'':FHEM.run('sensor.kurve',n)||''}<strong class="b-wert${isNaN(t)?' text':''}">${escapeHtml(wert)}</strong></div>`;
+  const klein=k?(k.art?[k.taste,k.wann].filter(Boolean).join(', '):'Noch nicht gedrückt'):[f===null?'':`Luftfeuchte ${f} %`,b===null?'':`Batterie ${b} %`,a?a.text:''].filter(Boolean).join(', '), wert=k?k.art:isNaN(t)?(/_interface$/.test(x)&&window.fsStand?fsStand(String(st.state||''))[0]:st.state||'–'):bGrad(t);
+  return `<div class="b-zeile${a?.alt?' ak-alt':''}"><button class="b-haupt" onclick="gvOeffnen('${n}')">${bFleck(S.deviceConfig?.[n]?.icon||(isNaN(t)?typeIcon(x):'ti-temperature'),'sensor')}<span><b>${nameHtml(id)}</b>${klein?`<small>${escapeHtml(klein)}</small>`:''}</span></button>${isNaN(t)?'':FHEM.run('sensor.kurve',n)||''}<strong class="b-wert${isNaN(t)?' text':''}">${escapeHtml(wert)}</strong></div>`;
 }
 function lichtZeile(id,x){
   const an=lichtAn(id);

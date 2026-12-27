@@ -63,7 +63,7 @@ function thermoWerte(name){
   const ist=c?.actualReading&&st[c.actualReading]!==undefined?parseFloat(st[c.actualReading]):virtuell?parseFloat(st.IST||'NaN'):parseFloat(st.temperature||st.measured_temperature||st.measuredTemperature||st['measured-temp']||st.temp||'NaN');
   const soll=c?.targetReading&&st[c.targetReading]!==undefined?parseFloat(st[c.targetReading]):virtuell?parseFloat(st.SOLL||'NaN'):parseFloat(st.desiredTemperature||st['desired-temp']||st.desired_temperature||st.setpoint||'NaN');
   const feuchte=virtuell?shellyHumidityFor(name):zahl(st.humidity);
-  return {virtuell,ist,soll,feuchte,heizt:!isNaN(ist)&&!isNaN(soll)&&ist<soll-.3,befehl:virtuell?'setreading':'set',feld:virtuell?'SOLL':st.desiredTemperature!==undefined?'desiredTemperature':'desired-temp'};
+  return {virtuell,ist,soll,feuchte,heizt:!isNaN(ist)&&!isNaN(soll)&&ist<soll-.3&&messFrisch(name),befehl:virtuell?'setreading':'set',feld:virtuell?'SOLL':st.desiredTemperature!==undefined?'desiredTemperature':'desired-temp'};
 }
 const _thermoWarten={};
 // MAX: Läuft das Ventil nach Plan, bleibt es dabei. "auto 21" gilt bis zur nächsten Schaltzeit,
@@ -89,7 +89,7 @@ function temperaturVon(id){
 function raumWerte(r,L){
   const ids=r.deviceIds.filter(id=>L.alle.has(id)), P=ids.filter(id=>L.rollo.includes(id)).map(rolloPct).filter(p=>p!==null);
   // Zuerst zählt die Heizung im Raum, sie misst sicher drinnen
-  const T=[...ids.filter(id=>L.heizung.includes(id)),...ids.filter(id=>L.sensor.includes(id)&&(etageVon(r)==='d'||!/(au(ß|ss)en|outdoor|vordach|garten)/i.test(nameVon(id)+' '+id)))].map(temperaturVon).find(t=>!isNaN(t));
+  const T=[...ids.filter(id=>L.heizung.includes(id)),...ids.filter(id=>L.sensor.includes(id)&&(etageVon(r)==='d'||!/(au(ß|ss)en|outdoor|vordach|garten)/i.test(nameVon(id)+' '+id)))].filter(messFrisch).map(temperaturVon).find(t=>!isNaN(t));
   return {anzahl:ids.length,rollos:ids.some(id=>L.rollo.includes(id)),pct:P.length?P.reduce((a,b)=>a+b,0)/P.length:null,temp:T,licht:ids.some(id=>L.licht.includes(id)&&lichtAn(id)),arten:raumArten(ids,L)};
 }
 // Ein Symbol je Geräteart im Raum. Farbig heißt: Licht brennt, Heizung heizt
