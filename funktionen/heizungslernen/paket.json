@@ -1,11 +1,12 @@
 {
  "art": "funktion",
  "id": "heizungslernen",
- "version": "2",
- "braucht": 106,
+ "version": "3",
+ "braucht": 107,
  "titel": "Heizung lernen",
  "text": "Lernt, wie schnell Räume warm werden, und heizt rechtzeitig vor",
  "hinweise": [
+  "Auf der Karte jedes Thermostats steht, wann es vorheizt, wie viel früher es dadurch warm ist und ob es zuletzt pünktlich geklappt hat",
   "Heizt jetzt selbst vor: Sobald ein Raum drei Messungen hat, ist er zur Schaltzeit im Heizplan warm",
   "Je Raum abschaltbar, höchstens vier Stunden im Voraus. Ventile auf „Von Hand“ bleiben unberührt",
   "Wer nur messen will, schaltet „Vorausschauend heizen“ auf der Seite aus"

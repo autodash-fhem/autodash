@@ -79,7 +79,7 @@ function gpAbweichung(n,p,neuSenden){
 // Hinweis, wenn der Raum wegen Abwesenheit kühler ist (liefert die Funktion Heizabsenkung)
 function gpAbgesenkt(n,typ){
   const a=typ==='thermostat'&&FHEM.run('heizung.abgesenkt',n), v=!a&&typ==='thermostat'&&FHEM.run('heizung.vorheizen',n);
-  if(v) return `<button class="b-breit gp-absenk" onclick="${v.js}">${bFleck('ti-flame','heiz')}<span><b>Heizt vor</b><small>${escapeHtml(v.text)}</small></span>${bIcon('ti-chevron-right')}</button>`;
+  if(v&&!FHEM.run('heizung.wirkung',n)) return `<button class="b-breit gp-absenk" onclick="${v.js}">${bFleck('ti-flame','heiz')}<span><b>Heizt vor</b><small>${escapeHtml(v.text)}</small></span>${bIcon('ti-chevron-right')}</button>`;
   return a?`<button class="b-breit gp-absenk" onclick="${a.js}">${bFleck('ti-temperature-minus','heiz')}<span><b>Gerade abgesenkt</b><small>${escapeHtml(a.text)}</small></span>${bIcon('ti-chevron-right')}</button>`:'';
 }
 function gpHeizung(n){
@@ -115,7 +115,7 @@ function gpBedienung(n,typ,d){
   if(typ==='thermostat'){ const w=thermoWerte(n), st=S.deviceStates[n]||{}, m=String(st.mode||st.controlMode||'').toLowerCase();
     return `<div class="b-karte"><fieldset class="gp-heiz" ${zu?'disabled':''}>${bRund('ti-minus','Kälter',`thermoUm('${n}',-.5)`)}${bRing((isNaN(w.soll)?'–':bGrad(w.soll))+'<small>Ziel</small>',(w.soll-10)/20,'heiz',150,14,34)}${bRund('ti-plus','Wärmer',`thermoUm('${n}',.5)`,true)}</fieldset>
       <p class="gp-jetzt">${isNaN(w.ist)?'':(a=>`<span class="${a?.alt?'ak-warn':''}">${bIcon(a?.alt?'ti-alert-triangle':'ti-temperature')}${a?.alt?`${bGrad(w.ist)}, zuletzt ${a.text}`:`jetzt ${bGrad(w.ist)}`}</span>`)(messAlter(n))}${isNaN(w.feuchte)?'':`<span>${bIcon('ti-droplet')}${Math.round(w.feuchte)} %</span>`}${w.heizt?`<span>${bIcon('ti-flame')}heizt</span>`:''}</p>
-      <fieldset class="gp-modus" ${zu?'disabled':''}>${w.virtuell?'':`<button aria-pressed="${m==='auto'}" onclick="setThermoMode('${n}','auto')">Nach Plan</button><button aria-pressed="${/^manu/.test(m)}" onclick="setThermoMode('${n}','manual')">Von Hand</button>`}<button onclick="setThermoPreset('${n}','night')">Absenken</button></fieldset>${extraFieldsHtml(n,st)}</div>`; }
+      <fieldset class="gp-modus" ${zu?'disabled':''}>${w.virtuell?'':`<button aria-pressed="${m==='auto'}" onclick="setThermoMode('${n}','auto')">Nach Plan</button><button aria-pressed="${/^manu/.test(m)}" onclick="setThermoMode('${n}','manual')">Von Hand</button>`}<button onclick="setThermoPreset('${n}','night')">Absenken</button></fieldset>${FHEM.run('heizung.wirkung',n)||''}${extraFieldsHtml(n,st)}</div>`; }
   return `<div class="gv-karte">${renderDevCard(d,typ)}</div>`;
 }
 Object.assign(window,{GP});

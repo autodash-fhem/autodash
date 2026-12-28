@@ -296,6 +296,42 @@ function renderHeizungslernen(){
 }
 FHEM.registerScreen({id:'heizungslernen',render:renderHeizungslernen,menu:{where:'automatik',reihe:35,farbe:'heiz',icon:'ti-school',label:'Heizung lernen',sub:'Heizt vor, damit es pünktlich warm ist'}});
 FHEM.on('heizung.vorheizen',n=>{ const v=hlVor(n,geraetZu(HL)); return v?{...v,text:`Heizt vor, damit es um ${new Date(v.um*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr ${bGrad(v.ziel)} warm ist.`,js:"goScreen('heizungslernen')"}:undefined; });
+// ── Wirkung auf der Karte des Thermostats ────────────────
+const hlUhr=h=>bUhr(((h%24)+24)%24), hlZeit=z=>new Date(z*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}).replace(/^0/,'');
+// Was tut das Lernen in diesem Raum gerade? null, wenn er nicht dabei ist
+function hlStand(n){
+  const d=geraetZu(HL), c=(d?.Attributes?.raeume||'').split(' ').map(x=>x.split(':')).find(x=>x[0]===n); if(!c) return null; HLS.d=d;
+  const w=hlWerte(n,c[5]), P=hlListe('p',n), z=P[P.length-1], th=thermoWerte(n), o={w,ist:th.ist};
+  if(z&&Date.now()/1000-z[0]<20*3600) o.zuletzt={um:+z[0],ziel:+z[1],ist:+z[2],min:+z[3],gut:+z[2]>=+z[1]-Math.max(.5,w.tol)};
+  if(!hlAn()||hlOhne().includes(n)) return {...o,art:'aus'};
+  if(w.n<HL_BRAUCHT) return {...o,art:'lernt'};
+  const l=hlVor(n,d); if(l){ const m=Math.max(5,(l.um-l.seit)/60); return {...o,art:'laeuft',ziel:l.ziel,min:m,von:hlZeit(l.seit),um:hlZeit(l.um),ohne:hlZeit(l.um+m*60),da:Math.min(1,Math.max(0,(Date.now()/1000-l.seit)/(l.um-l.seit)))}; }
+  if(String(S.deviceStates.Sommermodus?.state)==='AN') return {...o,art:'ruht',text:'Im Sommermodus wird nicht vorgeheizt'};
+  if(!th.virtuell&&/^manu/i.test(S.deviceStates[n]?.mode||'')) return {...o,art:'ruht',text:'Steht auf „Von Hand“, deshalb kein Vorheizen'};
+  if(FHEM.run('heizung.abgesenkt',n)) return {...o,art:'ruht',text:'Pausiert, solange niemand da ist'};
+  const v=hlVorhersage(n,w); if(!v?.s?.auf) return {...o,art:'ruht',text:hlNaechster(n)===null?'Heizplan wird gelesen …':'Im Heizplan gibt es keine Zeit, zu der es wärmer werden soll'};
+  const um=v.s.tag*24+v.s.um, tag=v.s.tag===0?'':hlTag(v.s.tag).toLowerCase()+' ';
+  if(v.warm) return {...o,art:'warm',um:hlUhr(um),ziel:v.s.auf,tag}; if(!v.min) return {...o,art:'ruht',text:'Vorhersage folgt'};
+  return {...o,art:'plant',ziel:v.s.auf,min:v.min,von:hlUhr(um-v.min/60),um:hlUhr(um),ohne:hlUhr(um+v.min/60),in:v.s.in-v.min/60,tag:um-v.min/60<24?'':um-v.min/60<48?'morgen ':'übermorgen '};
+}
+// Zwei Balken auf derselben Zeitachse: mit und ohne Vorheizen
+function hlBalken(s){
+  const z=(t,links,uhr,f)=>`<div class="hw-z"><small>${t}</small><span class="hw-bahn"><i class="${f}" style="left:${links}%"></i>${f==='mit'&&s.art==='laeuft'?`<u style="left:${(s.da*50).toFixed(1)}%"></u>`:''}</span><b>${uhr}</b></div>`;
+  return `<div class="hw-b" role="img" aria-label="${bGrad(s.ziel)} erreicht: mit Vorheizen um ${s.um} Uhr, ohne erst gegen ${s.ohne} Uhr"><div class="hw-z hw-kopf"><small></small><span></span><small>${bGrad(s.ziel)} um</small></div>${z('Mit',0,s.um,'mit')}${z('Ohne',50,'~ '+s.ohne,'ohne')}</div>`;
+}
+function hlWirkung(n){
+  const s=hlStand(n); if(!s) return ''; const z=s.zuletzt; let k,t='',b='';
+  if(s.art==='aus'){ k='Vorheizen ist aus'; t='Es wird erst zur Schaltzeit geheizt'; }
+  else if(s.art==='lernt'){ k=`Lernt noch, ${s.w.n} von ${HL_BRAUCHT} Messungen`; t='Danach heizt AutoDash hier von selbst rechtzeitig vor'; b=`<div class="hw-schritte" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<s.w.n?'da':''}"></i>`).join('')}</div>`; }
+  else if(s.art==='laeuft'){ k=`Heizt vor seit ${s.von} Uhr`; t=isNaN(s.ist)?'':`Jetzt ${bGrad(s.ist)}, um ${s.um} Uhr sollen es ${bGrad(s.ziel)} sein`; b=hlBalken(s); }
+  else if(s.art==='plant'){ k=s.in<=0?'Heizt gleich vor':`Heizt ${s.tag}ab etwa ${s.von} Uhr vor`; b=hlBalken(s); }
+  else if(s.art==='warm'){ k='Muss nicht vorheizen'; t=`Der Raum bleibt bis ${s.tag}${s.um} Uhr warm genug`; }
+  else { k='Vorheizen'; t=s.text; }
+  return `<button class="hw" onclick="goScreen('heizungslernen')"><span class="hw-k">${bIcon(s.art==='laeuft'?'ti-flame':'ti-school')}<span><b>${k}</b>${t?`<small>${t}</small>`:''}</span>${bIcon('ti-chevron-right')}</span>${b}${z?`<span class="hw-k hw-l">${bIcon(z.gut?'ti-check':'ti-alert-triangle')}<span><small>${z.gut?'Zuletzt pünktlich':'Zuletzt nicht ganz geschafft'}: um ${hlZeit(z.um)} Uhr ${bGrad(z.ist)}, Ziel ${bGrad(z.ziel)}. Vorgeheizt ${hlDauer(z.min)}</small></span></span>`:''}</button>`;
+}
+FHEM.on('heizung.wirkung',n=>hlWirkung(n)||undefined);
+FHEM.on('heizung.vorschau',n=>{ const s=hlStand(n); return s?.art==='plant'&&s.in<12?(s.in<=0?'Heizt gleich vor':`Heizt ab etwa ${s.von} Uhr vor`):undefined; });
+const hwStil=document.createElement('style'); hwStil.textContent='.hw{display:grid;gap:12px;width:100%;margin-top:14px;padding:14px;border:0;border-radius:18px;background:var(--leise);color:var(--t1);font:inherit;text-align:left;cursor:pointer}.hw-k{display:flex;align-items:center;gap:10px}.hw-k>span{flex:1;min-width:0}.hw-k>i{flex:none;font-size:20px;color:var(--t2)}.hw-k b{display:block;font-size:15px}.hw small{color:var(--t2);font-size:13.5px;line-height:1.35}.hw-l{align-items:flex-start}.hw-b{display:grid;gap:8px}.hw-z{display:grid;grid-template-columns:38px 1fr 62px;align-items:center;gap:10px}.hw-z>:last-child{text-align:right;font-size:14px;font-weight:600}.hw-kopf{margin-bottom:-6px}.hw-kopf>:last-child{font-weight:400}.hw-bahn{position:relative;height:12px;border-radius:6px;background:var(--leise)}.hw-bahn::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--t2)}.hw-bahn i{position:absolute;top:0;bottom:0;width:50%;border-radius:6px;background:var(--heiz)}.hw-bahn i.ohne{background:var(--t3);opacity:.55}.hw-bahn u{position:absolute;z-index:1;top:-3px;width:18px;height:18px;margin-left:-9px;border-radius:50%;box-sizing:border-box;background:var(--s);border:4px solid var(--t1)}.hw-schritte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hw-schritte i{height:8px;border-radius:4px;background:var(--leise)}.hw-schritte i.da{background:var(--heiz)}'; document.head.appendChild(hwStil);
 setInterval(()=>{ if(document.hidden||HLS.laeuft||!geraetZu(HL)||!['dash','verwaltung'].includes(S.screen)) return; gaNachladen([HL]).catch(()=>{}); },60000);
 // Neuen Ablauf nach einem Update selbst nach FHEM bringen
 const _hlStart=setInterval(()=>{ if(['loading','setup'].includes(S.screen)||!S.allDevices.length) return; clearInterval(_hlStart); if(S.adminMode&&geraetZu(HL)&&(parseInt(geraetZu(HL).Attributes?.lernenVersion)||0)<+HL_VERSION) hlAnlegen().then(()=>gaNachladen([HL])).catch(e=>console.warn('Heizung lernen:',e)); },2000);
@@ -305,4 +341,4 @@ FHEM.registerFunktion('heizungslernen',{
   async entfernen(){ for(const n of [HL+'.Takt',HL]) if(await gvDa(n)) await gaOk('delete '+n); await fhemPost('save'); }
 });
 window.HLS=HLS;
-[renderHeizungslernen,hlVergessen,hlRaeume,hlWerte,hlVorhersage,hlLaden].forEach(f=>{ window[f.name]=f; }); Object.assign(window,{hlStarten,hlVorheizen,hlRaumAn,hlVor});
+[renderHeizungslernen,hlVergessen,hlRaeume,hlWerte,hlVorhersage,hlLaden].forEach(f=>{ window[f.name]=f; }); Object.assign(window,{hlStarten,hlVorheizen,hlRaumAn,hlVor,hlStand});
