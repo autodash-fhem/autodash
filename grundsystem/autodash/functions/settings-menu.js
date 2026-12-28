@@ -58,7 +58,7 @@ function renderAutomatik(){
   const modus=FHEM.run('automatik.modus')||'';
   app.innerHTML=bKopf('Automatik','Was von selbst passiert')+`<div class="b-seite">${heuteHtml()}
     ${modus?bUeber('So läuft das Haus')+modus:''}
-    <div class="b-raster">${menueEintraege('automatik').map(m=>bKachel(m.icon||'ti-puzzle',m.farbe||'grau',m.label,(typeof m.stand==='function'&&m.stand())||m.sub||'',`goScreen('${m.id}')`)).join('')}${FHEM.alle('automatik.kacheln').join('')}</div>${menueEintraege('automatik').length?'':`<div class="b-karte"><b>Noch läuft nichts von selbst</b><p class="ga-text" style="margin:6px 0 14px">Zeitpläne, Regeln, Heizung und Sonnenschutz sind Module. Hol dir nur, was du brauchst.</p><button class="btn-primary" style="width:100%" onclick="goScreen('updates')">Module ansehen</button></div>`}</div>`;
+    <div class="b-raster">${menueEintraege('automatik').map(m=>bKachel(m.icon||'ti-puzzle',m.farbe||'grau',m.label,(typeof m.stand==='function'&&m.stand())||m.sub||'',`goScreen('${m.id}')`)).join('')}${FHEM.alle('automatik.kacheln').join('')}</div>${menueEintraege('automatik').length?'':`<div class="b-karte"><b>Noch läuft nichts von selbst</b><p class="ga-text" style="margin:6px 0 14px">Zeitpläne, Regeln, Heizung und Sonnenschutz sind Module. Hol dir nur, was du brauchst.</p><button class="btn-primary" style="width:100%" onclick="goScreen('module')">Module ansehen</button></div>`}</div>`;
 }
 
 // ── Mehr ─────────────────────────────────────────────────
@@ -72,6 +72,7 @@ function renderMehr(){
     <button class="b-breit" onclick="enOeffnen()">${bFleck('ti-adjustments-horizontal','grau')}<span><b>Einrichtung</b><small>Standort, Geräte, Räume, Darstellung</small></span>${bIcon('ti-chevron-right')}</button>
     ${bUeber('Aussehen')}<div class="b-raster drei">${gr('aussehen').join('')}</div>
     ${bUeber('Zugang')}<div class="b-raster ${zugang.length>2?'drei':''}">${zugang.join('')}</div>
+    ${S.adminMode?`<button class="b-breit" onclick="goScreen('module')">${bFleck('ti-apps','regel')}<span><b>Module</b><small>Funktionen dazuholen, ausschalten, entfernen</small></span>${bIcon('ti-chevron-right')}</button>`:''}
     ${bUeber('Pflege')}<div class="b-raster">${S.adminMode?breit('ti-cloud-download','sensor','Updates','AutoDash und FHEM',"goScreen('updates')"):''}${breit('ti-trash','grau','Papierkorb',korb?`${korb} ${korb===1?'Eintrag':'Einträge'}`:'Leer',"gvHeim();gvZeige('korb')")}${breit('ti-refresh','grau','App neu laden','Holt die neueste Version','nvNeuLaden()')}</div>
     ${rest.length?bUeber('Weitere')+`<div class="b-raster">${rest.map(m=>breit(m.icon||'ti-puzzle',m.farbe||'regel',m.label,m.sub||'',`goScreen('${m.id}')`)).join('')}</div>`:''}
     ${S.adminMode&&kasten?`<button class="b-breit dunkel" onclick="goScreen('admin')"><span class="b-fleck">${bIcon('ti-shield-lock')}</span><span><b>Werkzeugkasten</b><small>FHEM direkt, für Verwalter</small></span>${bIcon('ti-chevron-right')}</button>`:''}

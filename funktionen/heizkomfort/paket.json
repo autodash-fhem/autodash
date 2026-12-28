@@ -6,6 +6,14 @@
  "titel": "Komfort-Knopf",
  "gruppe": "Heizung",
  "text": "Ein Tipp heizt den Raum eine Stunde länger auf deine Komfort-Temperatur",
+ "icon": "ti-flame",
+ "farbe": "heiz",
+ "seite": "",
+ "kann": [
+  "Ein Knopf auf jeder Thermostatkarte",
+  "Jeder Tipp heizt eine Stunde länger",
+  "Danach gilt wieder der Heizplan"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Jeder Tipp heizt einen Raum eine Stunde länger auf deine Komfort-Temperatur",

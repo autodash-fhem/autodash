@@ -6,6 +6,14 @@
  "titel": "Anwesenheit",
  "gruppe": "Automatik",
  "text": "Weiß, wer zu Hause ist, zum Beispiel über die Fritzbox oder das Handy im WLAN",
+ "icon": "ti-users",
+ "farbe": "ferien",
+ "seite": "anwesenheit",
+ "kann": [
+  "Erkennt über die Fritzbox, wessen Handy im WLAN ist",
+  "Keine App auf den Handys nötig",
+  "Andere Module und Regeln können darauf reagieren"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Auf der Seite einer Person wählst du die Räume, deren Heizung sich nach ihr richtet",

@@ -6,6 +6,14 @@
  "titel": "WLAN-Geräte",
  "gruppe": "Geräte verbinden",
  "text": "Shelly, Tasmota, Zigbee2MQTT und Bluetooth-Sensoren verbinden",
+ "icon": "ti-wifi",
+ "farbe": "sensor",
+ "seite": "geraete",
+ "kann": [
+  "Findet Shellys im WLAN und bindet sie direkt ein",
+  "Tasmota und Zigbee2MQTT über MQTT",
+  "Bluetooth-Sensoren über einen Shelly"
+ ],
  "hinweise": [
   "Shelly über seine Adresse oder MQTT, Tasmota, Zigbee2MQTT und Bluetooth-Sensoren verbinden",
   "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"

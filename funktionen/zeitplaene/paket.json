@@ -6,6 +6,14 @@
  "titel": "Zeitpläne",
  "gruppe": "Automatik",
  "text": "Heizung und Rollläden nach Uhrzeit, Wochenplan und Sonne",
+ "icon": "ti-calendar-time",
+ "farbe": "rollo",
+ "seite": "zeitplaene",
+ "kann": [
+  "Wochenpläne für Heizung und Rollläden an einem Ort",
+  "Schaltzeiten ändern und auf andere Tage kopieren",
+  "Rollläden nach Uhrzeit oder Sonnenstand fahren"
+ ],
  "hinweise": [
   "Wochenpläne für Heizung und Rollläden ansehen, ändern und kopieren",
   "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"

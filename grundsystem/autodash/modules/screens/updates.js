@@ -302,30 +302,30 @@ async function upHandgriff(id,art){
 }
 const upBereit=()=>{ if(UP.laeuft||UP.schaltet) return false; if(!UP.ordner||UP.ordner.fehlt||UP.ordner.gesperrt){ showToast('FHEM darf nicht in den AutoDash-Ordner schreiben',true); return false; } return true; };
 async function upFunktionSchalten(id,an){
-  const f=UP.funktionen.find(x=>x.id===id); if(!f||!upBereit()){ renderUpdatesScreen(); return; }
-  const fuer=an?[]:upGebraucht(id); if(fuer.length){ showToast(`„${f.titel}“ wird noch gebraucht: ${fuer.join(', ')}`,true); renderUpdatesScreen(); return; }
-  UP.schaltet=id; renderUpdatesScreen();
+  const f=UP.funktionen.find(x=>x.id===id); if(!f||!upBereit()){ moGeaendert(); return; }
+  const fuer=an?[]:upGebraucht(id); if(fuer.length){ showToast(`„${f.titel}“ wird noch gebraucht: ${fuer.join(', ')}`,true); moGeaendert(); return; }
+  UP.schaltet=id; let fertig=false; moGeaendert();
   try{
     if(!an) await upHandgriff(id,'ausschalten');
     else{ if(!FHEM.funktionen[id]) await loadFunktion(f); await upHandgriff(id,'einschalten'); }
     await upListeAendern(l=>l.map(x=>x.id===id?{...x,an}:x));
-    UP.neuLaden=true; showToast(`${f.titel} ${an?'eingeschaltet':'ausgeschaltet'}`);
+    fertig=true; showToast(`${f.titel} ${an?'eingeschaltet':'ausgeschaltet'}`);
   }catch(e){ showToast('Nicht geändert: '+e.message,true); }
-  UP.schaltet=null; renderUpdatesScreen();
+  UP.schaltet=null; moGeaendert(fertig);
 }
 async function upFunktionEntfernen(id){
   const f=UP.funktionen.find(x=>x.id===id); if(!f||!upBereit()) return;
   const fuer=upGebraucht(id); if(fuer.length){ showToast(`„${f.titel}“ wird noch gebraucht: ${fuer.join(', ')}`,true); return; }
   if(!confirm(`„${f.titel}" entfernen? Dazu gehört auch, was die Funktion selbst in FHEM angelegt hat.`)) return;
-  UP.schaltet=id; renderUpdatesScreen();
+  UP.schaltet=id; let fertig=false; moGeaendert();
   try{
     if(!FHEM.funktionen[id]) await loadFunktion(f).catch(e=>console.warn(e)); // ausgeschaltet: nur zum Aufräumen laden
     await upHandgriff(id,'entfernen');
     await upListeAendern(l=>l.filter(x=>x.id!==id));
     await upOk(`{ require File::Path; File::Path::remove_tree(${upQ(UP.ordner.pfad+'/erweiterungen/'+id)}); "OK"; }`,'Ordner löschen');
-    UP.neuLaden=true; showToast(f.titel+' entfernt');
+    fertig=true; showToast(f.titel+' entfernt');
   }catch(e){ showToast('Nicht entfernt: '+e.message,true); }
-  UP.schaltet=null; renderUpdatesScreen();
+  UP.schaltet=null; moGeaendert(fertig);
 }
 
 // Eingestellte Funktionen samt allem entfernen, was sie in FHEM angelegt haben, auch Zugangsdaten.
@@ -445,8 +445,6 @@ function renderUpdatesScreen(){
   const liste=(titel,l)=>l.length?`<details style="${klein};margin-top:.35rem"><summary style="cursor:pointer">${titel}: ${l.length}</summary><div style="overflow-wrap:anywhere;padding:.3rem 0">${l.map(E).join(', ')}</div></details>`:'';
   const schalter=(an,fn,titel,aus)=>`<label class="toggle"><input type="checkbox" aria-label="${E(titel)}" ${an?'checked':''} ${aus?'disabled':''} onchange="${fn}"><span class="toggle-slider"></span></label>`;
   const zeile=(t,s,rechts,mehr)=>`<div style="border-top:0.5px solid var(--br);padding:.8rem 0"><div class="toggle-wrap" style="gap:12px"><div style="min-width:0"><div style="font-size:14px;font-weight:500">${t}</div>${s?`<div style="${klein}">${s}</div>`:''}</div><div style="display:flex;align-items:center;gap:10px;flex-shrink:0">${rechts||''}</div></div>${mehr||''}</div>`;
-  const art=(t,i)=>`<h2 style="font-size:13px;font-weight:600;color:var(--t2);margin:${i?'1.1rem':'.3rem'} 0 .5rem">${E(t)}</h2>`;
-  const gruppen=(l,f,von)=>quNachArt(l,von).map(([t,x],i)=>art(t,i)+x.map(f).join('')).join('');
   let body='';
   if(UP.schritte){
     const icon={ok:'ti-circle-check',fehler:'ti-alert-triangle',laeuft:'ti-loader',offen:'ti-circle'}, wort={ok:'fertig',fehler:'Fehler',laeuft:'läuft',offen:'wartet'};
@@ -477,11 +475,8 @@ function renderUpdatesScreen(){
     body+=online?karte('Neue Versionen','ti-refresh',`<div style="${klein};margin-top:.4rem">${QU.fehler?'Die Quelle im Internet ist gerade nicht erreichbar: '+E(QU.fehler)+'.':'AutoDash sieht regelmäßig im Internet nach. Eingespielt wird nur, was du antippst.'}</div>${recht}<button class="${l.length?'back-btn':'go-btn'}" style="margin:.8rem 0 0" ${UP.sucht?'disabled':''} onclick="upSuchen()">${UP.sucht?'Sucht …':'Jetzt suchen'}</button><details style="${klein};margin-top:.8rem"><summary style="cursor:pointer">Aus einer Datei einspielen</summary>${datei('up-paket','ZIP-Datei auswählen','.zip,application/zip','upPaketeGewaehlt',false,true)}</details>`)
       :karte('Pakete einspielen','ti-package',`<div style="${klein};margin-top:.4rem">Eine ZIP-Datei genügt: Das Grundsystem bringt alle Module mit. Einzelne Module gehen auch.</div>${recht}${datei('up-paket',l.length?'Weitere auswählen':'Pakete auswählen','.zip,application/zip','upPaketeGewaehlt',!l.length,true)}`);
     if(UP.neuLaden&&!UP.schritte) body+=`<div class="info-box warn">Änderungen wirken nach dem Neuladen.</div><button class="go-btn" style="margin:0 0 1rem" onclick="upSeiteNeu()">Seite neu laden</button>`;
-    const fk=UP.funktionen;
-    body+=karte('Installiert','ti-apps',`<div style="height:.6rem"></div>${zeile('Grundsystem',E(upKurz(BUILD_VERSION)))}${!fk?`<div style="${klein}">Lade …</div>`:fk.length?gruppen(fk,x=>{ const fe=S.funktionsFehler?.[x.id], tut=UP.schaltet===x.id;
-      return zeile(E(x.titel),'Version '+E(x.version)+(tut?', bitte warten …':x.an===false?', ausgeschaltet':''),`<span class="card-config-btn" role="button" tabindex="0" aria-label="${E(x.titel)} entfernen" title="Entfernen" onclick="upFunktionEntfernen('${E(x.id)}')"><i class="ti ti-trash" aria-hidden="true"></i></span>${schalter(x.an!==false,`upFunktionSchalten('${E(x.id)}',this.checked)`,x.titel,!!UP.schaltet)}`,fe?`<div class="info-box err" style="margin:.5rem 0 0">Nicht geladen: ${E(fe)}</div>`:''); },x=>(UP.angebote||[]).find(a=>a.id===x.id)?.gruppe||x.gruppe):`<div style="border-top:0.5px solid var(--br);padding:.8rem 0;${klein}">Noch keine Funktionen installiert.</div>`}`);
-    const an=(UP.angebote||[]).filter(a=>(!a.da||a.neuer&&a.zuNeu)&&!l.some(p=>p.info.id===a.id)), ger={shutter:'Rollläden',thermostat:'Heizung',light:'Licht',switch:'Schalter',sensor:'Sensoren'};
-    if(an.length) body+=karte('Weitere Module','ti-sparkles',`<div style="height:.6rem"></div>${an.filter(a=>(a.passt||a.neuer)&&!a.zuNeu).length>1?'<button class="go-btn" style="margin:0 0 .6rem" onclick="upAlleAngebote()">Alle auswählen</button>':''}${gruppen(an,a=>zeile(E(a.titel),a.zuNeu?`Braucht zuerst AutoDash v${E(a.braucht)}`:a.passt?E(a.text)+(a.groesse?` (${quGroesse(a.groesse)})`:''):'Braucht '+a.geraete.map(g=>ger[g]||g).join(' oder '),a.passt&&!a.zuNeu?`<button class="back-btn" style="width:auto;padding:0 14px;height:40px;margin:0" onclick="gaInstallieren('${E(a.id)}')">${a.neuer?'Aktualisieren':'Auswählen'}</button>`:''))}`);
+    const fk=UP.funktionen, kaputt=(fk||[]).filter(x=>S.funktionsFehler?.[x.id]);
+    body+=karte('Installiert','ti-apps',`<div style="height:.6rem"></div>${zeile('Grundsystem',E(upKurz(BUILD_VERSION)))}${kaputt.map(x=>`<div class="info-box err">${E(x.titel)} wurde nicht geladen: ${E(S.funktionsFehler[x.id])}</div>`).join('')}${zeile('Module',fk?fk.length?`${fk.length} installiert`:'Noch keine':'Lade …',`<button class="back-btn" style="width:auto;padding:0 14px;height:44px;margin:0" onclick="goScreen('module')">Ansehen</button>`)}`);
     const f=UP.fhem;
     body+=karte('FHEM','ti-server-2',`${f&&!f.laeuft?`<div class="info-box ${f.fehler?'err':f.aktuell&&!f.anzahl?'ok':'warn'}" style="margin:.7rem 0 0">${f.fehler?'Prüfung fehlgeschlagen':f.anzahl?`${upAnzahl(f.anzahl)} ${f.anzahl===1?'kann':'können'} aktualisiert werden`:'FHEM ist aktuell'}</div>${f.text?`<details style="${klein};margin-top:.4rem"><summary style="cursor:pointer">Meldung von FHEM</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;max-height:220px;overflow-y:auto">${E(f.text)}</pre></details>`:''}`:''}
       <button class="back-btn" style="margin-top:.8rem" ${f?.laeuft?'disabled':''} onclick="upFhemPruefen()">${f?.laeuft?'Prüfe …':'Nach Updates suchen'}</button>${f?.anzahl?'<button class="go-btn" style="margin:.5rem 0 0" onclick="upNurFhem()">FHEM aktualisieren</button>':''}`);
@@ -506,8 +501,8 @@ FHEM.on('start.hinweis',()=>{
   const n=UH.l.filter(a=>a.neuer).length, m=UH.l.length-n; if(!UH.l.length&&!UH.g) return;
   const T=[n?`${n} ${n===1?'Modul hat':'Module haben'} ein Update`:'',m?`${m} ${m===1?'Modul passt':'Module passen'} zu deinem Haus`:''].filter(Boolean).join(', ');
   return `<div class="ga-hinweis"><div><b>${UH.g?`AutoDash ${escapeHtml(UH.g.version)} ist da`:n?'Neue Versionen':'Mehr für dein Haus'}</b><span>${UH.g&&!T?escapeHtml(UH.g.hinweise?.[0]||'Neue Version')+'.':T+'.'}</span></div>
-    <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('updates')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
+    <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('${n||UH.g?'updates':'module'}')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
 });
 
-Object.assign(window,{UP,upPaketLesen,upFunktionenSchreiben});
+Object.assign(window,{UP,upBereit,upGebraucht,upPaketLesen,upFunktionenSchreiben});
 [upHolen,upAktualisieren,upSuchen,upUnzip,upBeilagen,upAlleAngebote,upHinweisWeg,upOrdner,upCfgSichern,upPaketeGewaehlt,upFunktionSchalten,upFunktionEntfernen,upCfgGewaehlt,upEinspielen,upFhemPruefen,upNurFhem,upZurueckAutodash,upZurueckCfg,upWahl,upVerwerfen,upSeiteNeu,upNeuPruefen,renderUpdatesScreen].forEach(fn=>{ window[fn.name]=fn; });

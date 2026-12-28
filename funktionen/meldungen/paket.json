@@ -6,6 +6,13 @@
  "titel": "Benachrichtigungen",
  "gruppe": "Information",
  "text": "Schickt dir Hinweise aufs Handy",
+ "icon": "ti-bell",
+ "farbe": "regel",
+ "seite": "benachrichtigungen",
+ "kann": [
+  "Nachricht aufs Handy, wenn zu Hause etwas passiert",
+  "Du wählst, worüber du informiert wirst"
+ ],
  "hinweise": [
   "Nachrichten aufs Handy, wenn zu Hause etwas passiert",
   "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"

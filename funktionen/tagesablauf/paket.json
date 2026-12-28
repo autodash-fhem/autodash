@@ -9,6 +9,14 @@
  "titel": "Heizen nach Tagesablauf",
  "gruppe": "Heizung",
  "text": "Ersetzt Absenkzeiten am Tag durch Anwesenheit. Fest sind nur Aufstehen und Schlafen",
+ "icon": "ti-sunrise",
+ "farbe": "heiz",
+ "seite": "tagesablauf",
+ "kann": [
+  "Du legst nur fest, wann ihr aufsteht und schlafen geht",
+  "Tagsüber entscheidet, ob jemand da ist",
+  "Dein bisheriger Heizplan wird gesichert und lässt sich zurückholen"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Tagsüber sinkt die Temperatur nur noch, wenn wirklich niemand da ist",

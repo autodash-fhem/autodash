@@ -1,12 +1,12 @@
 {
  "art": "grundsystem",
- "version": "v110",
- "titel": "Grundsystem v110",
+ "version": "v111",
+ "titel": "Grundsystem v111",
  "hinweise": [
+  "Neue Seite „Module“ unter „Mehr“: suchen, ansehen und mit einem Tipp laden, ohne dass die App neu startet",
   "Module sind nach Art sortiert: Heizung, Automatik, Geräte verbinden, Information und System",
   "Grundsystem und Funktionen sind jetzt sauber getrennt: Zeitpläne, Regeln, Sonnenschutz, WLAN- und Funkgeräte, Benachrichtigungen, Zugriff von unterwegs, Werkzeugkasten und Umzug sind eigene Module",
   "Was du bisher benutzt, holt AutoDash nach dem Update einmal von selbst nach",
-  "Neue Funktionen kommen künftig ohne neues Grundsystem",
-  "Module, die ein anderes noch braucht, lassen sich nicht versehentlich entfernen"
+  "Neue Funktionen kommen künftig ohne neues Grundsystem"
  ]
 }

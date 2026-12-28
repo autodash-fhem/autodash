@@ -6,6 +6,14 @@
  "titel": "Regeln",
  "gruppe": "Automatik",
  "text": "Wenn etwas passiert, etwas anderes tun: Bewegung, Taster, Uhrzeit, Messwert",
+ "icon": "ti-git-branch",
+ "farbe": "regel",
+ "seite": "regeln",
+ "kann": [
+  "Bewegung, Taster, Uhrzeit oder Messwert lösen etwas aus",
+  "Zusammenstellen ohne FHEM-Befehle",
+  "Vorhandene Regeln aus FHEM werden mit angezeigt"
+ ],
  "hinweise": [
   "Regeln zusammenstellen und ändern, ohne FHEM-Befehle",
   "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"

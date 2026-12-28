@@ -7,7 +7,7 @@ function escapeHtml(s){
 // index.html (core.js- und style.css-Referenz) halten! Nur BUILD_VERSION
 // hier zu ändern reicht NICHT aus, um core.js selbst cache-sicher neu zu
 // laden — das erledigen ausschließlich die Parameter in index.html.
-const BUILD_VERSION='2026-12-27-grundsystem-v110';
+const BUILD_VERSION='2026-12-27-grundsystem-v111';
 
 // ── Modul-Registry ───────────────────────────────────────
 // Geräteklassen, Screens, Themes und Iconpacks tragen sich hier ein,

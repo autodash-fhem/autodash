@@ -6,6 +6,14 @@
  "titel": "Wetter",
  "gruppe": "Information",
  "text": "Vorhersage und Warnungen für deinen Ort",
+ "icon": "ti-cloud",
+ "farbe": "sensor",
+ "seite": "wetter",
+ "kann": [
+  "Bericht für sieben Tage, jeder Tag stundengenau",
+  "Eigene Messwerte von draußen daneben",
+  "Auf Wunsch spiegelt der Hintergrund das Wetter"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Jeder Tag lässt sich zu einem stundengenauen Bericht aufklappen",

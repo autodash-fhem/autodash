@@ -6,6 +6,14 @@
  "titel": "Sonnenschutz",
  "gruppe": "Automatik",
  "text": "Fährt Rollläden bei Sonne und Hitze herunter und danach wieder hoch",
+ "icon": "ti-sun",
+ "farbe": "licht",
+ "seite": "sonnenschutz",
+ "kann": [
+  "Fährt Rollläden herunter, wenn Sonne und Hitze zusammenkommen",
+  "Einstellbar je Fassade und je Raum",
+  "Wer einen Rollladen von Hand fährt, behält recht"
+ ],
  "hinweise": [
   "Alles zum Sonnenschutz steckt jetzt in diesem Modul, das Grundsystem kommt ohne aus",
   "Fährt Rollläden an heißen Tagen zu, sobald die Sonne auf ihr Fenster scheint, und danach wieder auf",

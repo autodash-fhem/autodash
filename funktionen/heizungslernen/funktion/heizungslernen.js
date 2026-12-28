@@ -8,10 +8,17 @@
 // Fällt der Server aus, heizt also alles ganz normal nach Plan weiter. Nicht vorgeheizt wird bei
 // Ventilen auf "Von Hand", nach eigenem Verstellen, im Sommermodus und solange niemand da ist.
 //
+// Sonne: FHEM holt stündlich die erwartete Sonnenstrahlung (Open-Meteo) und rechnet sie auf Fenster nach
+// Osten, Süden und Westen um. Je Raum und Tag wird festgehalten, wie weit es über die eingestellte
+// Temperatur hinausging. Nach drei sonnigen und drei trüben Tagen ist klar, zu welcher Himmelsrichtung das
+// passt und wie viel die Sonne bringt. Kommt genug, wird vorher um 0,5 oder 1 Grad weniger geheizt.
+//
 // Attribute:  raeume  "Gerät:Ist:Soll:Stellgerät:Stellwert:Art:Zeitplan …"  Art r=Relais, v=Ventil in %,
 //                     Zeitplan = WeekdayTimer virtueller Thermostate
 //             vorheizen  0 schaltet das Vorheizen ab,  ohne  Geräte, die nur gemessen werden
 //             aussen  "Gerät:Reading" des Außenfühlers
+//             sonne  probe = nur messen und zeigen, an = wirklich senken,  sonneOhne  Räume ohne Sonne
+//             sonneAdresse  anderer Server statt api.open-meteo.com
 // Readings je Raum (Leerzeichen trennt Einträge, Komma die Felder):
 //   w_  Aufheizen:   Beginn, Minuten, Grad, außen, Minuten bis zur ersten Wirkung, Vorhersage
 //   x_  Ziel in 12 Stunden verfehlt:  Beginn, fehlende Grad, außen
@@ -21,7 +28,12 @@
 //   z_  laufender Zwischenstand
 //   v_  heizt gerade vor: Ziel|Schaltzeit|gesendet|Versuche|Solltemperatur davor
 //   p_  Ergebnis:    Schaltzeit, Ziel, erreichte Temperatur, Minuten vorher begonnen
-const HL='Heizungslernen', HL_VERSION='2', HL_BRAUCHT=3, HL_HOECHSTENS=240;
+//   sonne  Strahlung je Stunde: Beginn, Osten, Süden, Westen in W/m²
+//   l_  Tag:         Datum, Osten, Süden, Westen in kWh/m², Grad über der eingestellten Temperatur, Stunde des Höchstwerts
+//   m_  Einschätzung: Richtung (1 Ost, 2 Süd, 3 West)|Grad ohne Sonne|Grad je kWh|sonnige|trübe Tage|Passung|heute Grad|heute weniger|von|bis
+//   h_  senkt gerade: Temperatur|Plan|seit|bis|an/probe/zur|gesendet|angekommen|Tiefe|Versuche
+//   e_  Ergebnis:    seit, bis, Grad weniger, an/probe, Grund des Endes
+const HL='Heizungslernen', HL_VERSION='3', HL_BRAUCHT=3, HL_HOECHSTENS=240;
 const HL_TAKT=String.raw`{
 my $n="Heizungslernen"; my $h=$defs{$n}; my $t=time();
 if($h){
@@ -52,6 +64,33 @@ my ($e)=values(%{$defs{$w}{weekprofiles}});my $x=eval{JSON->new->decode($e->{PRO
 if(ref($x) eq "HASH"&&ref($x->{$d}) eq "HASH"){my $s=0;foreach my $j (0..$#{$x->{$d}{time}}){push(@p,[$s,$x->{$d}{temp}[$j]+0]);$s=$x->{$d}{time}[$j]=~/(\d+):(\d+)/?$1*60+$2:1440;}}
 }
 return @p;};
+my $sm=AttrVal($n,"sonne","");my $lat=AttrVal("global","latitude","");my $lon=AttrVal("global","longitude","");
+my $sg=$sm=~/^(an|probe)$/&&$lat=~/^-?\d/&&$lon=~/^-?\d/;
+my %sohne=map{$_=>1}split(/ /,AttrVal($n,"sonneOhne",""));
+if($sg&&$t-ReadingsVal($n,"sonneStand",0)>=3500&&$t-ReadingsVal($n,"sonneVersuch",0)>=1500){
+setReadingsVal($h,"sonneVersuch",int($t),FmtDateTime($t));
+HttpUtils_NonblockingGet({url=>AttrVal($n,"sonneAdresse","https://api.open-meteo.com")."/v1/forecast?latitude=".sprintf("%.2f",$lat)."&longitude=".sprintf("%.2f",$lon)."&hourly=direct_normal_irradiance,diffuse_radiation&timeformat=unixtime&past_days=1&forecast_days=2",timeout=>20,callback=>sub{
+my($p,$err,$d)=@_;my $h=$defs{Heizungslernen};return if(!$h);
+my $j=$err?undef:eval{require JSON;JSON->new->decode($d)};my $H=ref($j) eq "HASH"?$j->{hourly}:undef;
+if(ref($H) ne "HASH"||ref($H->{time}) ne "ARRAY"||ref($H->{direct_normal_irradiance}) ne "ARRAY"){setReadingsVal($h,"sonneFehler",$err?"netz":"antwort",FmtDateTime(time()));return;}
+my $pi=3.14159265358979;my $r=$pi/180;my @o;
+foreach my $i (0..$#{$H->{time}}){
+my ($dn,$df)=($H->{direct_normal_irradiance}[$i]||0,$H->{diffuse_radiation}[$i]||0);next if($dn+$df<=0);
+my $z=($H->{time}[$i]-1800-946728000)/86400;
+my $M=(357.529+0.98560028*$z)*$r;my $L=(280.459+0.98564736*$z+1.915*sin($M)+0.02*sin(2*$M))*$r;my $e=23.439*$r;
+my $ra=atan2(cos($e)*sin($L),cos($L));my $sd=sin($e)*sin($L);my $cd=sqrt(1-$sd*$sd);
+my $w=(18.697374558+24.06570982441908*$z)*15*$r+$lon*$r-$ra;my $b=$lat*$r;
+my $sh=sin($b)*$sd+cos($b)*$cd*cos($w);my $ch=sqrt(1-$sh*$sh);
+my $az=atan2(-sin($w)*$cd,$sd*cos($b)-$cd*sin($b)*cos($w));
+my @v=map{my $x=$ch*cos($az-$_*$r);$x=0 if($x<0||$sh<0);int($dn*$x+$df/2+0.5)}(90,180,270);
+push(@o,join(",",$H->{time}[$i]-3600,@v)) if($v[0]+$v[1]+$v[2]>0);
+}
+setReadingsVal($h,"sonne",join(" ",@o),FmtDateTime(time()));setReadingsVal($h,"sonneStand",int(time()),FmtDateTime(time()));setReadingsVal($h,"sonneFehler","",FmtDateTime(time()));
+}});
+}
+my @I;
+if($sg&&$t-ReadingsVal($n,"sonneStand",0)<21600){@I=grep{my @x=localtime($_->[0]);$x[3]==$l[3]&&$x[4]==$l[4]}map{[split(/,/,$_)]}split(/ /,ReadingsVal($n,"sonne",""));}
+my $setz=sub{my($g,$rs,$x)=@_;$x=sprintf("%.1f",$x);if($defs{$g}{TYPE} eq "MAX"){CommandSet(undef,"$g desiredTemperature auto $x");}else{CommandSetReading(undef,"$g $rs $x");}};
 foreach my $c (split(/ /,AttrVal($n,"raeume",""))){
 my ($g,$ri,$rs,$hd,$hr,$art,$timer)=split(/:/,$c);
 next if(!$g||!$defs{$g});
@@ -108,6 +147,75 @@ $s{n}++;$s{h}+=$H;$s{g}++ if($T>=$S-0.5);
 if(defined($A)){$s{o}+=$A;$s{j}++;}
 }
 $s{S}=$S;$s{H}=defined($H)?$H:0;
+my @h=split(/\|/,ReadingsVal($n,"h_$g",""),-1);my $unten=@h&&$h[4] ne "probe"&&abs($S-$h[0])<0.1;
+if($sg||@h){
+my $belegt=$weg{$g}||ReadingsVal("Heizabsenkung","s_$g","") ne ""||ReadingsVal("Heizkomfort","k_$g","") ne "";
+my $mi=$l[2]*60+$l[1];my $jp;foreach my $p ($plan->($g,$timer,0)){$jp=$p->[1] if($p->[0]<=$mi);}
+my $ref=$unten?$h[1]:$S;
+if(defined($s{R})&&$ref<=$s{R}-0.5){$s{P}=$s{R} if(!$s{P}||$s{R}>$s{P});$s{p}=int($t);}
+delete(@s{qw(P p)}) if($s{p}&&$t-$s{p}>=14400);
+$s{R}=$ref;my $eff=$s{P}&&$s{P}>$ref?$s{P}:$ref;
+if(($s{L}||"") ne $tag){
+$dazu->("l_$g",join(",",$s{L},split(/\//,$s{I}),sprintf("%.2f",$s{X}+$s{C}),$s{V}),60) if($s{L}&&$s{N}>=60&&$s{I}&&!$s{W});
+%s=(%s,L=>$tag,X=>-99,N=>0,C=>0,I=>"",W=>0);
+}
+$s{W}=1 if($belegt);
+if($std>=9&&$std<19){$s{N}++;if($T-$eff>$s{X}){$s{X}=sprintf("%.2f",$T-$eff);$s{V}=$std;}}
+if(@I){my @q=(0,0,0);foreach my $x (@I){$q[$_]+=$x->[$_+1]/1000 foreach(0..2);}$s{I}=join("/",map{sprintf("%.2f",$_)}@q);}
+my @d=map{[split(/,/,$_)]}split(/ /,ReadingsVal($n,"l_$g",""));
+my ($f,$x0,$gr,$pr)=("",0,0,0);my ($ns,$nt)=(0,scalar(grep{$_->[1]<0.5&&$_->[2]<0.5&&$_->[3]<0.5}@d));
+foreach my $k (1..3){
+my @a=grep{$_->[$k]>=1}@d;my @b=grep{$_->[$k]<0.5}@d;$ns=@a if(@a>$ns);
+next if(@a<3||@b<3);my $uh=$med->(map{$_->[5]//13}@a);next if(($k==1&&$uh>=14)||($k==3&&$uh<13));
+my ($sx,$sy,$xx,$yy,$xy)=(0,0,0,0,0);foreach my $e (@d){my($x,$y)=($e->[$k],$e->[4]);$sx+=$x;$sy+=$y;$xx+=$x*$x;$yy+=$y*$y;$xy+=$x*$y;}
+my $m=@d;my $q=($m*$xx-$sx*$sx)*($m*$yy-$sy*$sy);my $r=$q>0?($m*$xy-$sx*$sy)/sqrt($q):0;
+next if($f ne ""&&$r<=$pr);
+my $o=$med->(map{$_->[4]}@b);my $u=$med->(map{($_->[4]-$o)/$_->[$k]}@a);
+($f,$x0,$gr,$pr)=($k,$o,$u>0?$u:0,$r);
+}
+my ($xe,$dw,$von,$bis,$vorl)=(0,0,0,0,0);
+if($f ne ""&&$pr>=0.5&&@I){
+my $sum=0;$sum+=$_->[$f] foreach(@I);
+$xe=$gr*$sum/1000;$xe+=$x0 if($x0<0);
+my $o=$med->(map{(split(/,/,$_))[4]}split(/ /,ReadingsVal($n,"w_$g","")))||60;$vorl=60*($o<60?60:$o>180?180:$o);
+my $auf=0;foreach my $x (@I){$auf+=$x->[$f];$von=$x->[0]-$vorl if(!$von&&$auf>=0.15*$sum);if($auf>=0.8*$sum){$bis=$x->[0]+3600;last;}}
+$dw=0.5*int($xe/0.7);$dw=1 if($dw>1);$dw=0 if($dw<0||!$von||$bis<=$von);
+}
+setReadingsVal($h,"m_$g",join("|",$f,sprintf("%.2f",$x0),sprintf("%.2f",$gr),$ns,$nt,sprintf("%.2f",$pr),sprintf("%.1f",$xe),$dw,$von,$bis),FmtDateTime($t)) if($sg);
+my $sagt=$sg&&!$sohne{$g}&&$dw>=0.5&&$t>=$von&&$t<$bis;
+my $man=$defs{$g}{TYPE} eq "MAX"&&ReadingsVal($g,"mode","auto") ne "auto";
+my $lv=ReadingsVal($n,"v_$g","") ne "";my $grund="";
+if(!@h){
+if($sagt&&($s{Y}||"") ne $tag&&!$belegt&&!$man&&!$lv&&defined($jp)&&abs($S-$jp)<=0.3&&$T>=$S-0.3&&$jp-$dw>=16){
+@h=(sprintf("%.1f",$jp-$dw),$jp,int($t),$bis,$sm,int($t),0,0,1);$s{Y}=$tag;$setz->($g,$rs,$h[0]) if($sm eq "an");
+}
+}
+elsif($h[4] eq "probe"){$grund="zeit" if($t>=$h[3]||!$sagt||(defined($jp)&&abs($jp-$h[1])>0.05));}
+elsif($belegt){$grund="belegt" if($t>=$h[3]+43200);}
+elsif($h[4] eq "zur"){
+if(!$unten){$grund="fertig";}
+elsif($t-$h[5]>=900){if($h[8]<4){$setz->($g,$rs,$jp//$h[1]);$h[5]=int($t);$h[8]++;}else{$grund="funk";}}
+}
+else{
+$h[6]=1 if($unten);
+if($unten){my $c=$h[1]-$T;$c=0 if($c<0);$c=$h[1]-$h[0] if($c>$h[1]-$h[0]);$h[7]=sprintf("%.2f",$c) if($c>$h[7]);$s{C}=$h[7] if($h[7]>$s{C});}
+my $neu=defined($jp)&&abs($jp-$h[1])>0.05;
+if($h[6]&&!$unten){$grund=$neu?"plan":"hand";}
+elsif($lv||$man){$grund="plan";}
+elsif($neu||!$sagt||$sm ne "an"||($t>$von+$vorl+9000&&$T<$h[1]-0.8)){
+$dazu->("e_$g",join(",",$h[2],int($t),$h[1]-$h[0],"an",$neu?"plan":$t>=$h[3]?"zeit":"wetter"),14);
+if($defs{$g}{TYPE} eq "MAX"){$setz->($g,$rs,$jp//$h[1]);@h[4,5,8]=("zur",int($t),1);}
+else{if($unten){$setz->($g,$rs,$jp//$h[1]);$S=$jp//$h[1];}$grund="fertig";}
+}
+elsif(!$h[6]&&$t-$h[5]>=900){if($h[8]<3){$setz->($g,$rs,$h[0]);$h[5]=int($t);$h[8]++;}else{$grund="funk";}}
+}
+if($grund ne ""){
+$dazu->("e_$g",join(",",$h[2],int($t),$h[1]-$h[0],$h[4],$grund),14) if($h[4] ne "zur"&&$grund ne "fertig");
+delete($h->{READINGS}{"h_$g"});@h=();
+}
+elsif(@h){setReadingsVal($h,"h_$g",join("|",@h),FmtDateTime($t));}
+$unten=@h&&$h[4] ne "probe"&&abs($S-$h[0])<0.1;
+}
 my ($vz,$vt,$vg,$vn,$v0)=split(/\|/,ReadingsVal($n,"v_$g",""));
 if($vt&&$t>=$vt){$dazu->("p_$g",join(",",$vt,$vz,$T,int(($vt-$vg)/60+0.5)),14);delete($h->{READINGS}{"v_$g"});$vt=0;}
 my $frei=AttrVal($n,"vorheizen",1)&&!$ohne{$g}&&!$weg{$g}&&ReadingsVal("Heizabsenkung","s_$g","") eq ""&&ReadingsVal("Heizkomfort","k_$g","") eq "";
@@ -120,7 +228,7 @@ if($m<=$min){$jetzt=$vorh=$p->[1];next;}
 if(defined($vorh)&&$p->[1]>=$vorh+0.5){($um,$Z)=($m,$p->[1]);last;}
 $vorh=$p->[1];
 }last if(defined($um));}
-my $hand=($defs{$g}{TYPE} eq "MAX"&&ReadingsVal($g,"mode","auto") ne "auto")||!defined($jetzt)||abs($S-$jetzt)>0.3;
+my $hand=($defs{$g}{TYPE} eq "MAX"&&ReadingsVal($g,"mode","auto") ne "auto")||!defined($jetzt)||(abs($S-$jetzt)>0.3&&!$unten);
 if(defined($um)&&$um-$min<=245&&!$hand&&$Z-$tol-$T>0.05){
 my $m=$dauer->($g,$Z-$tol-$T);
 if(defined($m)&&$um-$min<=($m>240?240:$m)+3){
@@ -166,7 +274,7 @@ async function hlRaeume(){
 async function hlAnlegen(){
   const c=await hlRaeume(); if(!c.raeume) throw new Error('Kein Thermostat mit Ist- und Solltemperatur gefunden');
   if(!await gvDa(HL)){ await gaOk(`define ${HL} dummy`); await gaOk(`attr ${HL} room System`); await gaOk(`attr ${HL} alias Heizung lernen`); }
-  await gaOk(`attr ${HL} userattr raeume aussen vorheizen ohne lernenVersion`);
+  await gaOk(`attr ${HL} userattr raeume aussen vorheizen ohne lernenVersion sonne sonneOhne sonneAdresse`);
   await gaOk(`attr ${HL} raeume ${c.raeume}`);
   if(c.aussen) await gaOk(`attr ${HL} aussen ${c.aussen}`);
   if(await gvDa(HL+'.Takt')) await gvTu('CommandModify',`${HL}.Takt +*00:05:00 ${HL_TAKT}`);
@@ -181,17 +289,53 @@ async function hlTun(f){
 const hlStarten=()=>hlTun(hlAnlegen);
 const hlOhne=()=>(HLS.d?.Attributes?.ohne||'').split(' ').filter(Boolean), hlAn=()=>HLS.d?.Attributes?.vorheizen!=='0';
 const hlAttr=(k,v)=>hlTun(async()=>{ if(v==='') await gvTu('CommandDeleteAttr',`${HL} ${k}`); else await gvTu('CommandAttr',`${HL} ${k} ${v}`); await fhemPost(`set ${HL}.Takt execNow`); await fhemPost('save'); });
+const hlSonne=()=>HLS.d?.Attributes?.sonne||'', hlSonneOhne=()=>(HLS.d?.Attributes?.sonneOhne||'').split(' ').filter(Boolean);
+const hlSonneAn=x=>hlAttr('sonne',x);
+const hlSonneRaum=(n,an)=>hlAttr('sonneOhne',(an?hlSonneOhne().filter(x=>x!==n):[...new Set([...hlSonneOhne(),n])]).join(' '));
 const hlVorheizen=an=>hlAttr('vorheizen',an?'':'0');
 const hlRaumAn=(n,an)=>hlAttr('ohne',(an?hlOhne().filter(x=>x!==n):[...new Set([...hlOhne(),n])]).join(' '));
 // Heizt der Raum gerade vor? {ziel, um}
 function hlVor(n,d=HLS.d||geraetZu(HL)){ const v=(d?.Readings?.['v_'+n]?.Value||'').split('|'); return +v[1]>Date.now()/1000?{ziel:+v[0],um:+v[1],seit:+v[2]}:null; }
 function hlVergessen(n){
   if(!confirm(`Alles Gelernte für „${nameVon(n)}“ vergessen und neu messen?`)) return;
-  hlTun(async()=>{ for(const k of 'wxukozvp') await fhemPost(`deletereading ${HL} ${k}_${n.replace(/\./g,'\\.')}`); });
+  hlTun(async()=>{ for(const k of 'wxukozvplmhe') await fhemPost(`deletereading ${HL} ${k}_${n.replace(/\./g,'\\.')}`); });
 }
 async function hlLaden(){
   HLS.d=(await fhemJson('jsonlist2 '+HL)).Results?.[0]||null; HLS.geladen=Date.now(); HLS.fertig=true;
+  if(HLS.ort===undefined) HLS.ort=await gaPerl('{AttrVal("global","latitude","")=~/\\d/&&AttrVal("global","longitude","")=~/\\d/?1:0}').then(x=>x==='1').catch(()=>undefined);
   if(HLS.d&&!HLS.neu) HLS.neu=await hlRaeume().catch(()=>null);
+}
+
+// ── Sonne ────────────────────────────────────────────────
+const HL_RICHTUNG=['','Osten','Süden','Westen'], hlUm=z=>new Date(z*1000).toLocaleTimeString('de-DE',{hour:'numeric',minute:'2-digit'});
+// Einschätzung eines Raums, wie der Takt sie abgelegt hat; null, solange nichts da ist
+function hlSonneStand(n,d=HLS.d||geraetZu(HL)){
+  const an=d?.Attributes?.sonne, m=(d?.Readings?.['m_'+n]?.Value||'').split('|'); if(!an||m.length<10) return null;
+  const h=(d.Readings['h_'+n]?.Value||'').split('|'), z=x=>+x||0;
+  return {an,f:z(m[0]),je:z(m[2]),sonnig:z(m[3]),trueb:z(m[4]),passt:z(m[5])>=.5&&z(m[2])>0,klar:z(m[2])*3+Math.min(0,z(m[1])),heute:z(m[6]),weniger:z(m[7]),von:z(m[8]),bis:z(m[9]),
+    aus:(d.Attributes.sonneOhne||'').split(' ').includes(n),jetzt:h.length>=9&&h[4]!=='zur'?{soll:+h[0],plan:+h[1],bis:+h[3],probe:h[4]==='probe'}:null};
+}
+function hlSonneText(n){
+  const s=hlSonneStand(n); if(!s) return []; if(s.aus) return ['Die Sonne wird in diesem Raum nicht eingerechnet'];
+  if(!s.f){ const a=Math.max(0,3-s.sonnig), b=Math.max(0,3-s.trueb); return ['Sonne: noch '+[a?viele(a,'sonniger Tag','sonnige Tage'):'',b?viele(b,'trüber Tag','trübe Tage'):''].filter(Boolean).join(' und ')+' bis zur Einschätzung']; }
+  if(!s.passt||s.klar<.7) return ['Die Sonne wärmt diesen Raum kaum'];
+  const o=[`Sonne aus ${HL_RICHTUNG[s.f]} macht den Raum an klaren Tagen etwa ${hlZahl(Math.min(s.klar,6))}° wärmer als eingestellt`], g=bGrad(s.weniger);
+  if(s.jetzt) o.push(s.jetzt.probe?`Probe: Würde jetzt bis ${hlUm(s.jetzt.bis)} Uhr ${bGrad(s.jetzt.plan-s.jetzt.soll)} weniger heizen`:`Heizt bis ${hlUm(s.jetzt.bis)} Uhr ${bGrad(s.jetzt.plan-s.jetzt.soll)} weniger, die Sonne übernimmt`);
+  else if(s.weniger&&s.bis>Date.now()/1000) o.push(`${s.an==='probe'?'Probe: Würde heute':'Heute'} von ${hlUm(s.von)} bis ${hlUm(s.bis)} Uhr ${g} weniger${s.an==='probe'?' heizen':''}`);
+  else if(!s.weniger) o.push('Heute kommt dafür nicht genug Sonne');
+  return o;
+}
+function hlSonneKarte(R){
+  const x=hlSonne(), r=HLS.d.Readings||{}, ort=HLS.ort, S_=R.map(c=>[c.split(':')[0],hlSonneStand(c.split(':')[0])]), bereit=S_.filter(([,s])=>s?.f), wirkt=bereit.filter(([,s])=>s.passt&&s.klar>=.7);
+  const stand=+(r.sonneStand?.Value||0), alt=x&&stand&&Date.now()/1000-stand>21600;
+  const t=!x?'Heizt weniger, wenn die Sonne den Raum ohnehin wärmt. Besonders bei Fußbodenheizung bleibt es sonst oft zu warm.'
+    :x==='probe'?(bereit.length?`${viele(bereit.length,'Raum ist','Räume sind')} eingeschätzt${wirkt.length?`, bei ${wirkt.length===1?'einem':wirkt.length} lohnt es sich. Passt, was unten steht, schalte auf „An“`:', bisher lohnt es sich nirgends'}.`:'Misst mit und zeigt später, was AutoDash getan hätte. Dafür braucht es je drei sonnige und trübe Tage, im Winter dauert das.')
+    :'Senkt höchstens um 1°, nie unter 16°, und nimmt es zurück, wenn die Sonne ausbleibt.';
+  return `<div class="b-karte hl"><div class="b-zwei"><span><b>Sonne einrechnen</b><small style="white-space:normal">${t}</small></span></div>
+    ${bSeg([['','Aus','',"hlSonneAn('')"],['probe','Nur zeigen','',"hlSonneAn('probe')"],['an','An','',"hlSonneAn('an')"]],x,'heiz')}
+    ${ort===false?`<p>${bIcon('ti-alert-triangle')}<span>Dafür fehlt dein Standort. Tippe auf „Einrichtung“ unter „Mehr“ und trag ihn bei „Zuhause“ ein.</span></p>`:''}
+    ${x&&ort!==false&&(r.sonneFehler?.Value||alt)?`<p>${bIcon('ti-alert-triangle')}<span>Die Sonnenvorhersage ist gerade nicht erreichbar. Solange wird normal nach Plan geheizt.</span></p>`:''}
+    <small>Die Vorhersage kommt von Open-Meteo. Dorthin geht nur dein ungefährer Standort.</small></div>`;
 }
 
 // ── Auswerten ────────────────────────────────────────────
@@ -259,11 +403,13 @@ function hlKarte(c){
   if(!isNaN(w.k)&&!isNaN(w.A)&&!isNaN(th.ist)&&th.ist>w.A) fakt.push(['ti-moon',`Kühlt heute in 8 Stunden um etwa ${hlZahl((th.ist-w.A)*(1-Math.exp(-w.k*8)))}° ab, wenn nicht geheizt wird`]);
   if(w.zuwenig.length>=3) fakt.push(['ti-alert-triangle',`Hat sein Ziel in 14 Tagen ${w.zuwenig.length}-mal nicht erreicht, es fehlten etwa ${hlZahl(hlMed(w.zuwenig))}°`]);
   if(!dev) fakt.push(['ti-info-circle','Das Relais oder Ventil ist nicht bekannt, deshalb fehlen Öffnungszeit und Auskühlen']);
-  const T=w.tage.slice(-14);
+  hlSonneText(n).forEach(x=>fakt.push(['ti-sun',x]));
+  const T=w.tage.slice(-14), so=hlSonneStand(n);
   return `<div class="b-karte hl"><div class="hl-kopf">${bRing(w.n<HL_BRAUCHT?w.n+'/'+HL_BRAUCHT:bIcon('ti-check'),w.n/HL_BRAUCHT,'heiz',52,6,15)}<span><b>${nameHtml(n)}</b><small>${kopf}</small></span></div>
     ${balken}${fakt.map(([i,t])=>`<p>${bIcon(i)}<span>${escapeHtml(t)}</span></p>`).join('')}
     ${T.length>2?`<div class="hl-tage" role="img" aria-label="Wie weit offen, letzte ${T.length} Tage: ${T.map(x=>x.auf+' Prozent').join(', ')}">${T.map(x=>`<i style="height:${Math.max(3,x.auf)}%"></i>`).join('')}</div><small>So weit war ${art==='v'?'das Ventil':'der Heizkreis'} im Tagesmittel offen, zuletzt ${T[T.length-1].auf} %</small>`:''}
     ${hlAn()?`<div class="b-zwei"><span><b>Vorheizen</b></span>${bSchalter(an,nameVon(n)+' vorheizen',`hlRaumAn('${n}',this.checked)`)}</div>`:''}
+    ${so?.f&&(so.aus||so.passt)?`<div class="b-zwei"><span><b>Sonne nutzen</b></span>${bSchalter(!so.aus,nameVon(n)+' Sonne nutzen',`hlSonneRaum('${n}',this.checked)`)}</div>`:''}
     ${w.n?`<button class="b-text" onclick="hlVergessen('${n}')">Neu lernen</button>`:''}</div>`;
 }
 // Passt die Heizkurve? Nur kühle Tage zählen, und erst wenn genug davon da sind
@@ -288,6 +434,7 @@ function renderHeizungslernen(){
     const bereit=R.filter(c=>{ const [n,,,,,art]=c.split(':'); return hlWerte(n,art).n>=HL_BRAUCHT; }).length;
     h=`<div class="b-karte b-zwei"><span><b>Vorausschauend heizen</b><small>${!hlAn()?'Aus, AutoDash misst nur':bereit===R.length?'Beginnt je Raum so früh wie nötig, höchstens 4 Stunden vorher':bereit?`${bereit} von ${R.length} Räumen haben genug Messungen`:'Beginnt, sobald ein Raum drei Messungen hat'}</small></span>${bSchalter(hlAn(),'Vorausschauend heizen','hlVorheizen(this.checked)')}</div>${alt?'<div class="info-box err" role="alert">Seit über 20 Minuten kommt keine Messung mehr. Läuft FHEM richtig, hilft es, unten neu einzurichten.</div>':''}
       <div class="b-karte hl"><p>${bIcon('ti-eye')}<span>${takt?`Letzte Messung ${new Date(takt*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr. `:'Die erste Messung kommt in wenigen Minuten. '}</span></p>${d.Attributes.aussen?'':`<p>${bIcon('ti-alert-triangle')}<span>Ohne Außenfühler sind die Vorhersagen ungenauer. Wählen kannst du ihn unter „Mehr, Startseite“.</span></p>`}</div>
+      ${hlSonneKarte(R)}
       ${R.map(hlKarte).join('')}
       <div class="b-breit">${bFleck('ti-chart-line',K[2])}<span><b>${K[0]}</b><small>${escapeHtml(K[1])}</small></span></div>
       ${HLS.neu?.ohne?.length?`<p class="ga-text">Nicht dabei, weil Ist- oder Solltemperatur fehlt: ${escapeHtml(HLS.neu.ohne.map(nameVon).join(', '))}</p>`:''}
@@ -321,14 +468,15 @@ function hlBalken(s){
   return `<div class="hw-b" role="img" aria-label="${bGrad(s.ziel)} erreicht: mit Vorheizen um ${s.um} Uhr, ohne erst gegen ${s.ohne} Uhr"><div class="hw-z hw-kopf"><small></small><span></span><small>${bGrad(s.ziel)} um</small></div>${z('Mit',0,s.um,'mit')}${z('Ohne',50,'~ '+s.ohne,'ohne')}</div>`;
 }
 function hlWirkung(n){
-  const s=hlStand(n); if(!s) return ''; const z=s.zuletzt; let k,t='',b='';
+  const s=hlStand(n); if(!s) return ''; const z=s.zuletzt, so=hlSonneStand(n,geraetZu(HL)); let k,t='',b='';
+  const sonne=so&&!so.aus?so.jetzt?hlSonneText(n)[1]:so.weniger&&so.von>Date.now()/1000?hlSonneText(n)[1]:'':'';
   if(s.art==='aus'){ k='Vorheizen ist aus'; t='Es wird erst zur Schaltzeit geheizt'; }
   else if(s.art==='lernt'){ k=`Lernt noch, ${s.w.n} von ${HL_BRAUCHT} Messungen`; t='Danach heizt AutoDash hier von selbst rechtzeitig vor'; b=`<div class="hw-schritte" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<s.w.n?'da':''}"></i>`).join('')}</div>`; }
   else if(s.art==='laeuft'){ k=`Heizt vor seit ${s.von} Uhr`; t=isNaN(s.ist)?'':`Jetzt ${bGrad(s.ist)}, um ${s.um} Uhr sollen es ${bGrad(s.ziel)} sein`; b=hlBalken(s); }
   else if(s.art==='plant'){ k=s.in<=0?'Heizt gleich vor':`Heizt ${s.tag}ab etwa ${s.von} Uhr vor`; b=hlBalken(s); }
   else if(s.art==='warm'){ k=`Kein Vorheizen für ${s.tag}${s.um} Uhr nötig`; t='Der Raum kühlt bis dahin kaum aus. Das Ventil heizt weiter normal nach Plan'; }
   else { k='Vorheizen'; t=s.text; }
-  return `<button class="hw" onclick="goScreen('heizungslernen')"><span class="hw-k">${bIcon(s.art==='laeuft'?'ti-flame':'ti-school')}<span><b>${k}</b>${t?`<small>${t}</small>`:''}</span>${bIcon('ti-chevron-right')}</span>${b}${z?`<span class="hw-k hw-l">${bIcon(z.gut?'ti-check':'ti-alert-triangle')}<span><small>${z.gut?'Zuletzt pünktlich':'Zuletzt nicht ganz geschafft'}: um ${hlZeit(z.um)} Uhr ${bGrad(z.ist)}, Ziel ${bGrad(z.ziel)}. Vorgeheizt ${hlDauer(z.min)}</small></span></span>`:''}</button>`;
+  return `<button class="hw" onclick="goScreen('heizungslernen')"><span class="hw-k">${bIcon(s.art==='laeuft'?'ti-flame':'ti-school')}<span><b>${k}</b>${t?`<small>${t}</small>`:''}</span>${bIcon('ti-chevron-right')}</span>${b}${sonne?`<span class="hw-k hw-l">${bIcon('ti-sun')}<span><small>${sonne}</small></span></span>`:''}${z?`<span class="hw-k hw-l">${bIcon(z.gut?'ti-check':'ti-alert-triangle')}<span><small>${z.gut?'Zuletzt pünktlich':'Zuletzt nicht ganz geschafft'}: um ${hlZeit(z.um)} Uhr ${bGrad(z.ist)}, Ziel ${bGrad(z.ziel)}. Vorgeheizt ${hlDauer(z.min)}</small></span></span>`:''}</button>`;
 }
 FHEM.on('geraet.karte',(n,typ)=>typ==='thermostat'?hlWirkung(n):'');
 FHEM.on('geraet.zeile',(n,typ)=>{ const s=typ==='thermostat'&&hlStand(n); return s?.art==='plant'&&s.in<12?(s.in<=0?'Heizt gleich vor':`Heizt ab etwa ${s.von} Uhr vor`):undefined; });
@@ -342,5 +490,5 @@ FHEM.registerFunktion('heizungslernen',{
   async entfernen(){ for(const n of [HL+'.Takt',HL]) if(await gvDa(n)) await gaOk('delete '+n); await fhemPost('save'); }
 });
 window.HLS=HLS;
-[renderHeizungslernen,hlVergessen,hlRaeume,hlWerte,hlVorhersage,hlLaden].forEach(f=>{ window[f.name]=f; }); Object.assign(window,{hlStarten,hlVorheizen,hlRaumAn,hlVor,hlStand});
+[renderHeizungslernen,hlVergessen,hlRaeume,hlWerte,hlVorhersage,hlLaden].forEach(f=>{ window[f.name]=f; }); Object.assign(window,{hlStarten,hlSonneAn,hlSonneRaum,hlSonneStand,hlVorheizen,hlRaumAn,hlVor,hlStand});
 FHEM.on('fest',()=>/^(n\.)?(Heizungslernen)(\.|$)/); // Namen, die sich nicht ändern lassen

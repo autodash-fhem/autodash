@@ -1,13 +1,22 @@
 {
  "art": "funktion",
  "id": "heizungslernen",
- "version": "5",
+ "version": "6",
  "braucht": 104,
  "titel": "Heizung lernen",
  "gruppe": "Heizung",
  "text": "Lernt, wie schnell Räume warm werden, und heizt rechtzeitig vor",
+ "icon": "ti-school",
+ "farbe": "heiz",
+ "seite": "heizungslernen",
+ "kann": [
+  "Misst je Raum, wie lange ein Grad dauert und wie schnell er auskühlt",
+  "Heizt rechtzeitig vor, damit es zur Schaltzeit warm ist",
+  "Rechnet auf Wunsch die Sonne ein und heizt dann vorher weniger",
+  "Zeigt, ob die Heizkurve passt"
+ ],
  "hinweise": [
-  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+  "Rechnet auf Wunsch die Sonne ein: Kommt genug, heizt AutoDash vorher bis zu 1° weniger. Zuerst zeigt es nur, was es tun würde",
   "Klarer Text, wenn kein Vorheizen nötig ist, und genauere Vorhersage über den Tag hinweg",
   "Heizt jetzt selbst vor: Sobald ein Raum drei Messungen hat, ist er zur Schaltzeit im Heizplan warm",
   "Je Raum abschaltbar, höchstens vier Stunden im Voraus. Ventile auf „Von Hand“ bleiben unberührt",

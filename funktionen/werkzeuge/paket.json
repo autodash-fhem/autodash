@@ -6,6 +6,14 @@
  "titel": "Werkzeugkasten",
  "gruppe": "System",
  "text": "Für Fortgeschrittene: Protokolle, fhem.cfg, Serverdaten, FHEM-Befehle",
+ "icon": "ti-tool",
+ "farbe": "grau",
+ "seite": "admin",
+ "kann": [
+  "Protokolle, fhem.cfg und Serverdaten",
+  "FHEM-Befehle direkt eingeben",
+  "Für alle, die FHEM kennen"
+ ],
  "hinweise": [
   "Protokolle, fhem.cfg, Serverdaten, Mail und FHEM-Befehle an einem Ort",
   "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"

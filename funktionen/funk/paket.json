@@ -6,6 +6,14 @@
  "titel": "Funkgeräte",
  "gruppe": "Geräte verbinden",
  "text": "HomeMatic, MAX!, EnOcean, Z-Wave, Somfy und Funksteckdosen anlernen",
+ "icon": "ti-antenna",
+ "farbe": "sensor",
+ "seite": "geraete",
+ "kann": [
+  "Lernt HomeMatic, MAX!, EnOcean und Z-Wave Schritt für Schritt an",
+  "Legt Somfy-Motoren und Funksteckdosen an",
+  "Zeigt, ob deine Funksticks arbeiten"
+ ],
  "hinweise": [
   "Funkgeräte Schritt für Schritt anlernen, Zustand der Funksticks sehen",
   "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"

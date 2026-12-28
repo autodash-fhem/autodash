@@ -1,0 +1,98 @@
+// Screen-Modul: Module. Alles, was sich zum Grundsystem dazuholen lässt, wie in einem Store:
+// nach Art geordnet, mit Suche, eigener Seite je Modul, Laden mit einem Tipp.
+// Die Angaben kommen aus dem Katalog (functions/quelle.js), das Einspielen aus updates.js.
+const E=escapeHtml, MO={l:null,holt:false,art:'',q:'',id:'',laedt:'',text:'',fehler:'',oben:0};
+const MO_DA='Installiert', MO_GER={shutter:'Rollläden',thermostat:'Heizung',light:'Licht',switch:'Schalter',sensor:'Sensoren'};
+// Was ein Modul noch braucht, samt dem, was das wiederum braucht
+function moNoetig(a,o=[]){ (a.brauchtModule||[]).forEach(id=>{ if(o.some(x=>x.id===id)||(UP.funktionen||[]).some(f=>f.id===id&&f.an!==false)) return; const x=MO.l.find(y=>y.id===id)||{id,titel:id}; o.push(x); moNoetig(x,o); }); return o; }
+const moStand=a=>(UP.funktionen||[]).find(f=>f.id===a.id);
+async function moHolen(neu){
+  if(MO.holt) return; MO.holt=true;
+  try{
+    UP.funktionen=await readFunktionen(); const l=await gaAngebote(neu); UP.angebote=l;
+    // Auch zeigen, was installiert ist, aber nicht (mehr) im Katalog steht
+    MO.l=[...l,...UP.funktionen.filter(f=>!l.some(a=>a.id===f.id)).map(f=>({...f,text:'',geraete:[],da:true,passt:true,fremd:true}))];
+  }catch(e){ MO.fehler=e.message; MO.l=MO.l||[]; }
+  MO.holt=false; if(S.screen==='module'&&document.activeElement?.id!=='mo-suche') renderModule();
+  if(!UP.ordner) try{ UP.ordner=await upOrdner(); if(S.screen==='module'&&(UP.ordner.fehlt||UP.ordner.gesperrt)) renderModule(); }catch(e){ UP.ordner={fehlt:true,text:e.message}; }
+}
+const moKnopf=a=>{
+  if(MO.laedt===a.id) return `<span class="mo-tun leer" role="status">Lädt …</span>`;
+  const js=(f,t,k='')=>`<button class="mo-tun ${k}" ${MO.laedt?'disabled':''} aria-label="${E(a.titel)}: ${t}" onclick="event.stopPropagation();${f}('${E(a.id)}')">${t}</button>`;
+  if(a.da) return a.neuer&&!a.zuNeu?js('moUpdate','Update','voll'):moStand(a)?.an===false?'<span class="mo-tun leer">Aus</span>':a.seite&&screenRegistry[a.seite]?js('moStarten','Öffnen'):`<span class="mo-tun leer">${bIcon('ti-check')}</span>`;
+  return a.zuNeu?'':js('moLaden','Laden',a.passt?'voll':'');
+};
+const moZeile=a=>`<div class="mo-zeile" onclick="moOeffnen('${E(a.id)}')">${bFleck(a.icon||'ti-puzzle',a.farbe||'grau')}<button class="mo-name" aria-label="${E(a.titel)}, Einzelheiten"><b>${E(a.titel)}</b><small>${E(a.text||'')}</small></button>${moKnopf(a)}</div>`;
+function moListe(){
+  const q=MO.q.trim().toLowerCase(), l=MO.l.filter(a=>(!MO.art||(MO.art===MO_DA?a.da:(a.gruppe||'Weitere')===MO.art))&&(!q||[a.titel,a.text,a.gruppe,...(a.kann||[]),...(a.suche||[]).map(x=>x.s+' '+x.t)].join(' ').toLowerCase().includes(q)));
+  if(!l.length) return `<p class="ga-text">${MO.l.length?q?`Nichts gefunden zu „${E(MO.q)}“.`:'Hier ist noch nichts.':'Der Katalog ist gerade nicht erreichbar.'}</p>`;
+  const karte=x=>`<div class="b-karte mo-karte">${x.map(moZeile).join('')}</div>`;
+  const passt=!q&&!MO.art?l.filter(a=>!a.da&&!a.zuNeu&&!a.nurAufWunsch&&a.geraete.length&&a.passt).slice(0,3):[];
+  return (passt.length?bUeber('Passt zu deinen Geräten')+karte(passt):'')+quNachArt(l.filter(a=>!passt.includes(a))).map(([t,x])=>bUeber(E(t))+karte(x)).join('');
+}
+function moSeite(a){
+  const f=moStand(a), n=a.da?[]:moNoetig(a), fuer=a.da?upGebraucht(a.id):[], fehler=S.funktionsFehler?.[a.id], an=f?.an!==false;
+  const haupt=MO.laedt===a.id?`<div class="info-box" role="status">${E(MO.text||'Lädt …')}</div>`
+    :!a.da?a.zuNeu?`<div class="info-box warn">Braucht zuerst AutoDash v${E(a.braucht)}.</div><button class="btn-primary" onclick="goScreen('updates')">Updates ansehen</button>`:`<button class="btn-primary" onclick="moLaden('${E(a.id)}')">Laden${a.groesse?`, ${quGroesse(a.groesse)}`:''}</button>`
+    :a.neuer&&!a.zuNeu?`<button class="btn-primary" onclick="moUpdate('${E(a.id)}')">Auf Version ${E(a.version)} aktualisieren</button>`
+    :an&&a.seite&&screenRegistry[a.seite]?`<button class="btn-primary" onclick="moStarten('${E(a.id)}')">Öffnen</button>`:'';
+  return `<div class="mo-kopf">${bFleck(a.icon||'ti-puzzle',a.farbe||'grau')}<span><b>${E(a.titel)}</b><small>${E([a.gruppe,'Version '+(f?.version||a.version)].filter(Boolean).join(', '))}</small></span></div>
+    ${haupt}${fehler?`<div class="info-box err">Nicht geladen: ${E(fehler)}</div>`:''}
+    ${a.text?`<div class="b-karte"><p class="mo-text">${E(a.text)}.</p>${(a.kann||[]).length?`<ul class="mo-kann">${a.kann.map(x=>`<li>${bIcon('ti-check')}<span>${E(x)}</span></li>`).join('')}</ul>`:''}</div>`:''}
+    ${n.length?`<div class="b-karte"><b>Kommt gleich mit</b><p class="ga-text" style="margin:6px 0 0">${E(n.map(x=>x.titel).join(', '))}. Ohne ${n.length===1?'dieses Modul':'diese Module'} funktioniert es nicht.</p></div>`:''}
+    ${!a.passt?`<div class="b-karte"><b>Noch kein passendes Gerät</b><p class="ga-text" style="margin:6px 0 0">Dieses Modul ist für ${E(a.geraete.map(g=>MO_GER[g]||g).join(' oder '))} gedacht.</p></div>`:''}
+    ${a.neu&&(a.neuer||a.da)?`<div class="b-karte"><b>Neu in Version ${E(a.version)}</b><p class="ga-text" style="margin:6px 0 0">${E(a.neu)}</p></div>`:''}
+    ${a.da?`<div class="b-karte"><div class="b-zwei"><span><b>Eingeschaltet</b><small>${fuer.length?`Wird gebraucht von: ${E(fuer.join(', '))}`:'Aus heißt: Es ruht, deine Einstellungen bleiben'}</small></span>${UP.schaltet===a.id?'<small>Moment …</small>':bSchalter(an,a.titel+' eingeschaltet',`upFunktionSchalten('${E(a.id)}',this.checked)`)}</div></div>
+      ${fuer.length?'':`<button class="b-text" style="color:var(--rot,#C0392B)" ${UP.schaltet?'disabled':''} onclick="upFunktionEntfernen('${E(a.id)}')">Modul entfernen</button>`}`:''}`;
+}
+function renderModule(){
+  if(S.screen!=='module') return;
+  if(!MO.l&&!MO.holt) moHolen(); const a=MO.id&&MO.l?.find(x=>x.id===MO.id), o=UP.ordner;
+  const sperre=o&&(o.fehlt||o.gesperrt)?`<div class="info-box warn">FHEM darf nicht in den Ordner von AutoDash schreiben, deshalb lässt sich nichts laden. <button class="b-text" onclick="goScreen('updates')">So behebst du es</button></div>`:'';
+  const fehler=MO.fehler?`<div class="info-box err" role="alert">${E(MO.fehler)}</div>`:'', neu=(MO.l||[]).filter(x=>x.neuer&&!x.zuNeu).length+(quNeuesGrundsystem(QU.katalog)?1:0);
+  let h;
+  if(!MO.l) h='<p class="ga-text">Der Katalog wird geladen …</p>';
+  else if(a) h=moSeite(a);
+  else{
+    const arten=quNachArt(MO.l).map(([t])=>t);
+    h=`<input id="mo-suche" class="ga-feld" type="search" placeholder="Module durchsuchen" aria-label="Module durchsuchen" value="${E(MO.q)}" oninput="moSuche(this.value)" autocomplete="off">
+      <div class="mo-arten">${['',MO_DA,...arten].map(t=>`<button class="${t===MO.art?'an':''}" aria-pressed="${t===MO.art}" onclick="moArt('${E(t)}')">${E(t||'Alle')}</button>`).join('')}</div>
+      ${neu?`<button class="b-breit" onclick="goScreen('updates')">${bFleck('ti-refresh','sensor')}<span><b>${viele(neu,'Update','Updates')}</b><small>In einem Schritt einspielen</small></span>${bIcon('ti-chevron-right')}</button>`:''}
+      ${QU.fehler?`<p class="ga-text">Der Katalog im Internet ist gerade nicht erreichbar. Du siehst den letzten bekannten Stand.</p>`:''}<div id="mo-liste">${moListe()}</div>`;
+  }
+  app.innerHTML=bKopf(a?'Modul':'Module',a||!MO.l?'':`${(UP.funktionen||[]).length} von ${MO.l.length} installiert`,{zurueck:a?'moZurueck()':"goScreen('settings')"})+`<div class="b-seite">${sperre}${fehler}${h}</div>`;
+}
+function moSuche(q){ MO.q=q; $('mo-liste').innerHTML=moListe(); }
+function moArt(t){ MO.art=t; const x=document.querySelector('.mo-arten')?.scrollLeft||0; renderModule(); const k=document.querySelector('.mo-arten'); if(k) k.scrollLeft=x; }
+function moOeffnen(id){ if(S.screen==='module'&&!MO.id) MO.oben=scrollY; MO.id=id; MO.fehler=''; if(S.screen==='module') renderModule(); else goScreen('module'); scrollTo(0,0); }
+function moZurueck(){ MO.id=''; MO.fehler=''; renderModule(); scrollTo(0,MO.oben); }
+function moStarten(id){ const a=MO.l.find(x=>x.id===id); S.zurueckZu=''; if(a.seite==='geraete') gaZeige('start'); goScreen(a.seite); scrollTo(0,0); }
+// Nach dem Neuladen wieder hier landen
+function moNeuLaden(){ try{ sessionStorage.setItem('autodash_module',MO.id||'-'); }catch{} nvNeuLaden(); }
+const moUpdate=async id=>{ goScreen('updates'); scrollTo(0,0); await upHolen([id]); };
+async function moLaden(id){
+  const a=MO.l.find(x=>x.id===id); if(!a||MO.laedt) return;
+  if(a.mitGrund){ await moUpdate(id); return; } // braucht ein neueres Grundsystem: geht nur zusammen
+  const zeig=t=>{ MO.text=t; if(S.screen==='module') renderModule(); }; MO.laedt=id; MO.fehler=''; zeig('Wird geholt …'); let neuLaden=false;
+  try{
+    if(!UP.ordner) UP.ordner=await upOrdner(); if(!upBereit()) throw new Error('FHEM darf nicht in den Ordner von AutoDash schreiben');
+    UP.funktionen=await readFunktionen(); const ids=[], nimm=x=>{ if(ids.includes(x)||UP.funktionen.some(f=>f.id===x&&f.an!==false)) return; (MO.l.find(y=>y.id===x)?.brauchtModule||[]).forEach(nimm); ids.push(x); }; nimm(id);
+    const aus=UP.funktionen.filter(f=>ids.includes(f.id)).map(f=>f.titel); if(aus.length) throw new Error(`Schalte zuerst ${aus.join(' und ')} wieder ein`);
+    const p=[]; for(const x of ids) p.push(await upPaketLesen(await quPaket(x)));
+    const zuNeu=p.find(x=>x.info.braucht>FHEM.grundsystem); if(zuNeu) throw new Error(`„${zuNeu.titel}“ braucht AutoDash v${zuNeu.info.braucht}`);
+    await upFunktionenSchreiben(p,t=>zeig(`Wird eingespielt: ${t}`));
+    // Neue Module laufen sofort. War eins in dieser Sitzung schon geladen, hilft nur ein Neustart der App
+    if(ids.some(x=>FHEM.funktionen[x])) neuLaden=true;
+    else{ for(const x of ids) await loadFunktion(UP.funktionen.find(f=>f.id===x)); S.funktionsListe=UP.funktionen; }
+    showToast(`${a.titel} ist da`);
+  }catch(e){ MO.fehler=`„${a.titel}“ ließ sich nicht laden: ${e.message}`; }
+  MO.laedt=''; if(neuLaden){ moNeuLaden(); return; }
+  GA.module=null; await moHolen(); if(S.screen==='module') renderModule();
+}
+// updates.js meldet, wenn sich beim Schalten oder Entfernen etwas getan hat
+function moGeaendert(fertig){ if(S.screen!=='module') return; if(fertig){ UP.neuLaden=false; if(!UP.funktionen.some(f=>f.id===MO.id)) MO.id=''; moNeuLaden(); } else renderModule(); }
+const _moStart=setInterval(()=>{ if(['loading','setup'].includes(S.screen)) return; clearInterval(_moStart); let z=''; try{ z=sessionStorage.getItem('autodash_module')||''; sessionStorage.removeItem('autodash_module'); }catch{} if(z){ MO.id=z==='-'?'':z; goScreen('module'); } },200);
+
+const moStil=document.createElement('style'); moStil.textContent=`.mo-karte{padding:4px 16px}.mo-zeile{display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer}.mo-zeile+.mo-zeile{border-top:1px solid var(--br)}.mo-name{flex:1;min-width:0;padding:0;border:0;background:none;color:var(--t1);font:inherit;text-align:left;cursor:pointer}.mo-name b,.mo-kopf b{display:block;font-size:15px;overflow-wrap:anywhere}.mo-name small,.mo-kopf small{display:block;color:var(--t2);font-size:13px;line-height:1.35;margin-top:2px}.mo-tun{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:72px;height:44px;padding:0 14px;box-sizing:border-box;border:0;border-radius:22px;background:var(--leise);color:var(--t1);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.mo-tun.voll{background:var(--prim);color:var(--auf-prim)}.mo-tun.leer{background:none;color:var(--t2);font-weight:400;cursor:inherit}.mo-tun:disabled{opacity:.5}.mo-arten{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px;scrollbar-width:none}.mo-arten::-webkit-scrollbar{display:none}.mo-arten button{flex:none;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--leise);color:var(--t1);font:inherit;font-size:14px;cursor:pointer}.mo-arten button.an{background:var(--prim);color:var(--auf-prim);font-weight:600}.mo-kopf{display:flex;align-items:center;gap:16px}.mo-kopf>.b-fleck{width:64px;height:64px;border-radius:20px;font-size:32px}.mo-kopf>.b-fleck i{font-size:32px}#mo-suche{margin:0}.mo-kopf b{font-size:21px}.mo-kopf small{font-size:14px}.mo-text{margin:0 0 4px;font-size:15px;line-height:1.45}.mo-kann{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.mo-kann li{display:flex;gap:10px;font-size:15px;line-height:1.4}.mo-kann i{flex:none;font-size:20px;line-height:21px;color:var(--a2)}#mo-liste{display:grid;gap:12px}`; document.head.appendChild(moStil);
+FHEM.registerScreen({id:'module',render:renderModule});
+Object.assign(window,{renderModule,moSuche,moArt,moOeffnen,moZurueck,moStarten,moUpdate,moLaden,moGeaendert,moHolen,MO});

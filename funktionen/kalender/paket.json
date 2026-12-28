@@ -6,6 +6,14 @@
  "titel": "Kalender",
  "gruppe": "Information",
  "text": "Zeigt und bearbeitet Termine aus Nextcloud und anderen Kalendern",
+ "icon": "ti-calendar",
+ "farbe": "licht",
+ "seite": "kalender",
+ "kann": [
+  "Zeigt Termine aus Nextcloud und Google",
+  "Termine in Nextcloud anlegen und ändern",
+  "Tages-, Wochen- und Monatsansicht"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Familienkalender aus Nextcloud und Google, auf der Startseite und als Monat, Woche oder Liste",

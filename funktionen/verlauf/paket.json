@@ -6,6 +6,14 @@
  "titel": "Verlauf",
  "gruppe": "Information",
  "text": "Zeichnet Messwerte auf und zeigt sie als Kurven",
+ "icon": "ti-chart-line",
+ "farbe": "sensor",
+ "seite": "verlauf",
+ "kann": [
+  "Kurven für Temperatur, Feuchte und andere Messwerte",
+  "Direkt auf der Seite eines Geräts",
+  "Liest vorhandene FHEM-Protokolle ein"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Kurze Lücken bis 6 Stunden werden gepunktet überbrückt, als geschätzt gekennzeichnet",

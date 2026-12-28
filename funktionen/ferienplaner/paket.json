@@ -6,6 +6,14 @@
  "titel": "Ferienplaner",
  "gruppe": "Automatik",
  "text": "Wechselt Heiz- und Rollladenpläne in den Schulferien, an Feiertagen und im Urlaub",
+ "icon": "ti-beach",
+ "farbe": "ferien",
+ "seite": "ferienmodus",
+ "kann": [
+  "Eigene Pläne für Ferien und für Zeiten, in denen ihr verreist",
+  "Schaltet zu Beginn und Ende von selbst um",
+  "Einmal eintragen, dann läuft es"
+ ],
  "hinweise": [
   "Arbeitet mit dem neuen Modul „Zeitpläne“ zusammen",
   "Heizpläne wechseln Tag für Tag in der Woche vor den Ferien, statt alle auf einmal",

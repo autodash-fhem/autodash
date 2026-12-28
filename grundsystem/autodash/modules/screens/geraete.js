@@ -221,7 +221,7 @@ async function gaAngebote(neu){
   }catch(e){ console.warn('Angebote:',e); return []; }
 }
 async function gaInstallieren(id){
-  goScreen('updates'); await upHolen([id]); scrollTo(0,0);
+  moOeffnen(id);
 }
 function gaAblehnen(id){ try{ localStorage.setItem('autodash_abgelehnt',JSON.stringify([...gaAbgelehnt(),id])); }catch{} GA.angebote=GA.angebote.filter(a=>a.id!==id); renderGeraete(); }
 

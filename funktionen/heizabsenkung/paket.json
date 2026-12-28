@@ -9,6 +9,14 @@
  "titel": "Heizung bei Abwesenheit",
  "gruppe": "Heizung",
  "text": "Senkt Räume ab, solange niemand da ist, und heizt zur Rückkehr wieder",
+ "icon": "ti-temperature-minus",
+ "farbe": "heiz",
+ "seite": "heizabsenkung",
+ "kann": [
+  "Senkt Räume ab, sobald niemand mehr da ist",
+  "Einzelne Räume lassen sich einer Person zuordnen",
+  "Heizt rechtzeitig zur üblichen Rückkehr wieder auf"
+ ],
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Neu: Uhrzeit, zu der es spätestens wieder warm ist, je einmal für Werktage, Samstag und Sonntag",
