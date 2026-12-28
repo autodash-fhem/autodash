@@ -4,7 +4,7 @@
  "version": "1",
  "braucht": 112,
  "titel": "Hallo Welt",
- "gruppe": "Information",
+ "gruppe": "Beispiele",
  "text": "Ein kleines Beispiel für eigene Module",
  "icon": "ti-puzzle",
  "farbe": "sensor",

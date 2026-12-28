@@ -56,7 +56,7 @@ const quGroesse=n=>!n?'':n<1e6?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).
 // Module nach Art ordnen: [[Art, [Modul, …]], …]. Die Art steht als "gruppe" in paket.json; hier steht nur die Reihenfolge
 // Erst, was sofort geht (2), dann, was andere Module braucht (1), zuletzt, was hier nichts nützt (0)
 const quGeht=a=>a.da?2:a.zuNeu||a.passt===false?0:a.fehlt?.length?1:2;
-const QU_ARTEN=['Heizung','Automatik','Geräte verbinden','Information','System'], QU_REST='Weitere';
+const QU_ARTEN=['Heizung','Automatik','Geräte verbinden','Information','System','Beispiele'], QU_REST='Weitere';
 function quNachArt(l,art=m=>m.gruppe){
   const o={}, nr=a=>a===QU_REST?99:QU_ARTEN.includes(a)?QU_ARTEN.indexOf(a):50;
   l.forEach(m=>(o[art(m)||QU_REST]??=[]).push(m));

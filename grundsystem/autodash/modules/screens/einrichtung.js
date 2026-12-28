@@ -192,7 +192,7 @@ function enAussehen(){
 function enModule(){
   if(!EN.module){ if(!EN.holt){ EN.holt=true; gaAngebote().then(l=>{ EN.module=l; EN.holt=false; l.filter(a=>a.vorschlag&&!a.zuNeu).forEach(a=>enModMit(a.id,true)); if(S.screen==='einrichtung'&&EN.s==='extras') renderEinrichtung(); }); } return '<p class="ga-text">Die Liste der Module wird geladen …</p>'; }
   const l=EN.module.filter(a=>!a.da&&!a.zuNeu&&!a.nurAufWunsch), n=EN.modWahl.size;
-  if(!l.length) return EN.module.length?'':'<div class="info-box warn">Die Liste der Module ist gerade nicht erreichbar. Du findest sie später unter „Mehr, Module“.</div>';
+  if(!l.length) return EN.module.length?'':'<div class="info-box warn">Die Liste der Module ist gerade nicht erreichbar. Du findest sie später unter „Mehr, Store“.</div>';
   return `${bUeber('Module dazuholen')}<p class="ga-text">Was zu deinem Haus passt, ist schon ausgewählt. Alles lässt sich später ergänzen oder wieder entfernen.</p>
     ${quNachArt(l).map(([t,x])=>`${bUeber(E(t))}<div class="b-karte b-liste">${x.map(a=>`<div class="b-zeile"><span class="b-haupt"><span><b>${E(a.titel)}</b><small style="white-space:normal">${E(a.vorschlag?'Empfohlen: '+a.vorschlag:a.text)}${a.passt?'':' (Du hast noch kein passendes Gerät.)'}${(a.fehlt||[]).some(id=>!EN.modWahl.has(id))?`<br><b style="font-weight:600">Braucht noch: ${E(a.fehlt.map(id=>EN.module.find(x=>x.id===id)?.titel||id).join(', '))}</b>`:''}</small></span></span>${bSchalter(EN.modWahl.has(a.id),E(a.titel),`enModul('${a.id}',this.checked)`)}</div>`).join('')}</div>`).join('')}
     <button class="btn-primary" id="en-mod" ${n?'':'disabled'} onclick="enModuleHolen()">${enModText()}</button>`;

@@ -497,7 +497,7 @@ FHEM.on('start.hinweis',()=>{
   const n=UH.l.filter(a=>a.neuer).length, m=UH.l.length-n; if(!UH.l.length&&!UH.g) return;
   const T=[n?`${n} ${n===1?'Modul hat':'Module haben'} ein Update`:'',m?`${m} ${m===1?'Modul ist':'Module sind'} für dein Haus empfohlen`:''].filter(Boolean).join(', ');
   return `<div class="ga-hinweis"><div><b>${UH.g?`AutoDash ${escapeHtml(UH.g.version)} ist da`:n?'Neue Versionen':'Mehr für dein Haus'}</b><span>${UH.g&&!T?escapeHtml(UH.g.hinweise?.[0]||'Neue Version')+'.':T+'.'}</span></div>
-    <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('${n||UH.g?'updates':'module'}')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
+    <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('${n||UH.g?'updates':'store'}')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
 });
 
 Object.assign(window,{UP,upBereit,upGebraucht,upPaketLesen,upFunktionenSchreiben});
