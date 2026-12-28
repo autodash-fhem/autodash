@@ -213,11 +213,26 @@ async function gaIgnorieren(){
 // ── Funktionen passend zu den Geräten ────────────────────
 // Verfügbare Module: aus dem Katalog im Internet, ersatzweise beigelegt (functions/quelle.js)
 const gaAbgelehnt=()=>{ try{ return JSON.parse(localStorage.getItem('autodash_abgelehnt')||'[]'); }catch{ return []; } };
+// Alle Einträge in FHEM als "Name:Typ", höchstens jede Minute neu
+const GA_ALLES={l:[],z:0};
+async function gaAlles(){
+  if(Date.now()-GA_ALLES.z>60000) try{ GA_ALLES.l=(await gaPerl('{join("\\n",map{$_.":".$defs{$_}{TYPE}} grep{!$defs{$_}{TEMPORARY}&&$defs{$_}{TYPE}} sort keys %defs)}')).split('\n'); GA_ALLES.z=Date.now(); }catch(e){ console.warn('Einträge:',e); }
+  return GA_ALLES.l;
+}
+// Zu jedem Modul aus dem Katalog:
+//   da, neuer      installiert, neuere Fassung verfügbar
+//   passt          es gibt ein passendes Gerät
+//   fehlt          Module, ohne die es nicht läuft und die noch fehlen (samt deren Bedarf)
+//   vorschlag      warum es hier nötig ist, sonst ''. Steht am Modul: noetig:[{wenn:'Muster auf Name:Typ',grund},
+//                  {geraete:true,grund} bei passendem Gerät, {leer:true,grund} solange es keine Geräte gibt]
 async function gaAngebote(neu){
   try{
     const k=await quKatalog(neu), l=k?k.module:await quBeilage(), nr=Math.max(FHEM.grundsystem,+(quNeuesGrundsystem(k)?.version.slice(1)||0)); // ein neues Grundsystem kommt im selben Schritt mit
     const da=await readFunktionen(), typen=new Set(S.allDevices.filter(d=>S.selectedIds.has(d.Internals?.NAME)).map(d=>detectNaturalType(d).type));
-    return l.map(a=>{ const f=da.find(x=>x.id===a.id); return {...a,da:!!f,neuer:!!f&&Number(a.version)>Number(f.version),passt:!a.geraete.length||a.geraete.some(t=>typen.has(t)),zuNeu:Number(a.braucht)>nr,mitGrund:Number(a.braucht)>FHEM.grundsystem}; });
+    const alles=await gaAlles(), passt=a=>!a.geraete.length||a.geraete.some(t=>typen.has(t));
+    const fehlt=(a,o=[])=>{ (a.brauchtModule||[]).forEach(id=>{ if(o.includes(id)||da.some(f=>f.id===id&&f.an!==false)) return; const m=l.find(x=>x.id===id); if(m) fehlt(m,o); o.push(id); }); return o; };
+    const grund=a=>(a.noetig||[]).find(n=>n.leer?!typen.size:n.geraete?a.geraete.length&&passt(a):n.wenn&&alles.some(x=>new RegExp(n.wenn).test(x)))?.grund||'';
+    return l.map(a=>{ const f=da.find(x=>x.id===a.id); return {...a,fehlt:fehlt(a),vorschlag:f?'':grund(a),da:!!f,neuer:!!f&&Number(a.version)>Number(f.version),passt:passt(a),zuNeu:Number(a.braucht)>nr,mitGrund:Number(a.braucht)>FHEM.grundsystem}; });
   }catch(e){ console.warn('Angebote:',e); return []; }
 }
 async function gaInstallieren(id){

@@ -26,5 +26,11 @@
  "bisher": {
   "bis": 108,
   "wenn": "Sonnenschutz"
- }
+ },
+ "noetig": [
+  {
+   "wenn": "^Sonnenschutz",
+   "grund": "Dein Sonnenschutz ist in FHEM schon eingerichtet"
+  }
+ ]
 }

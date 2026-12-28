@@ -190,15 +190,20 @@ function enAussehen(){
 }
 // Module, die es gibt und die hier noch fehlen; ausgewählt wird gesammelt, geladen in einem Schritt
 function enModule(){
-  if(!EN.module){ if(!EN.holt){ EN.holt=true; gaAngebote().then(l=>{ EN.module=l; EN.holt=false; if(S.screen==='einrichtung'&&EN.s==='extras') renderEinrichtung(); }); } return '<p class="ga-text">Die Liste der Module wird geladen …</p>'; }
+  if(!EN.module){ if(!EN.holt){ EN.holt=true; gaAngebote().then(l=>{ EN.module=l; EN.holt=false; l.filter(a=>a.vorschlag&&!a.zuNeu).forEach(a=>enModMit(a.id,true)); if(S.screen==='einrichtung'&&EN.s==='extras') renderEinrichtung(); }); } return '<p class="ga-text">Die Liste der Module wird geladen …</p>'; }
   const l=EN.module.filter(a=>!a.da&&!a.zuNeu&&!a.nurAufWunsch), n=EN.modWahl.size;
-  if(!l.length) return EN.module.length?'':'<div class="info-box warn">Die Liste der Module ist gerade nicht erreichbar. Du findest sie später unter „Mehr, Updates“.</div>';
-  return `${bUeber('Module dazuholen')}<p class="ga-text">Nimm nur, was du brauchst. Alles lässt sich später ergänzen oder wieder entfernen.</p>
-    ${quNachArt(l).map(([t,x])=>`${bUeber(E(t))}<div class="b-karte b-liste">${x.map(a=>`<div class="b-zeile"><span class="b-haupt"><span><b>${E(a.titel)}</b><small style="white-space:normal">${E(a.text)}${a.passt?'':' (Du hast noch kein passendes Gerät.)'}</small></span></span>${bSchalter(EN.modWahl.has(a.id),E(a.titel),`enModul('${a.id}',this.checked)`)}</div>`).join('')}</div>`).join('')}
+  if(!l.length) return EN.module.length?'':'<div class="info-box warn">Die Liste der Module ist gerade nicht erreichbar. Du findest sie später unter „Mehr, Module“.</div>';
+  return `${bUeber('Module dazuholen')}<p class="ga-text">Was zu deinem Haus passt, ist schon ausgewählt. Alles lässt sich später ergänzen oder wieder entfernen.</p>
+    ${quNachArt(l).map(([t,x])=>`${bUeber(E(t))}<div class="b-karte b-liste">${x.map(a=>`<div class="b-zeile"><span class="b-haupt"><span><b>${E(a.titel)}</b><small style="white-space:normal">${E(a.vorschlag?'Empfohlen: '+a.vorschlag:a.text)}${a.passt?'':' (Du hast noch kein passendes Gerät.)'}${(a.fehlt||[]).some(id=>!EN.modWahl.has(id))?`<br><b style="font-weight:600">Braucht noch: ${E(a.fehlt.map(id=>EN.module.find(x=>x.id===id)?.titel||id).join(', '))}</b>`:''}</small></span></span>${bSchalter(EN.modWahl.has(a.id),E(a.titel),`enModul('${a.id}',this.checked)`)}</div>`).join('')}</div>`).join('')}
     <button class="btn-primary" id="en-mod" ${n?'':'disabled'} onclick="enModuleHolen()">${enModText()}</button>`;
 }
 const enModText=()=>EN.modWahl.size?`${viele(EN.modWahl.size,'Modul','Module')} laden`:'Noch nichts ausgewählt';
-function enModul(id,an){ EN.modWahl[an?'add':'delete'](id); const b=$('en-mod'); b.disabled=!EN.modWahl.size; b.textContent=enModText(); }
+// Was ein Modul braucht, wird mit ausgewählt; fällt es weg, fällt auch weg, was darauf baut
+function enModMit(id,an){
+  if(an) [id,...(EN.module.find(a=>a.id===id)?.fehlt||[])].forEach(x=>EN.modWahl.add(x));
+  else [id,...EN.module.filter(a=>a.fehlt?.includes(id)).map(a=>a.id)].forEach(x=>EN.modWahl.delete(x));
+}
+function enModul(id,an){ enModMit(id,an); const y=scrollY; renderEinrichtung(); scrollTo(0,y); }
 async function enModuleHolen(){ const l=[...EN.modWahl]; EN.modWahl.clear(); goScreen('updates'); scrollTo(0,0); await upHolen(l); }
 function enExtrasSeite(){
   return ['Optional',`${enExtras().map(m=>`<button class="b-breit" onclick="enWeg('${m.id}')">${bFleck(m.icon||'ti-puzzle',m.farbe||'grau')}<span><b>${m.label}</b><small>${E((typeof m.stand==='function'&&m.stand())||m.sub||{webapp:'AutoDash auf den Startbildschirm legen',aussen:'Sicher von unterwegs bedienen'}[m.id]||'')}</small></span>${bIcon('ti-chevron-right')}</button>`).join('')}${enModule()}`];

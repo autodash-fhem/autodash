@@ -149,10 +149,6 @@ async function upAktualisieren(){
   await upEinspielen(); // fragt vorher nach
   if(!UP.schritte){ UP.pakete=[]; renderUpdatesScreen(); }
 }
-async function upAlleAngebote(){
-  const l=(UP.angebote=await gaAngebote()).filter(a=>(a.neuer||!a.da&&a.passt&&!a.nurAufWunsch)&&!a.zuNeu), g=quNeuesGrundsystem(QU.katalog);
-  await upHolen([...(g?['grundsystem']:[]),...l.map(a=>a.id)]); scrollTo(0,0);
-}
 async function upSuchen(){
   if(UP.sucht) return; UP.sucht=true; renderUpdatesScreen(); UP.angebote=await gaAngebote(true); UP.sucht=false; renderUpdatesScreen();
   const n=(quNeuesGrundsystem(QU.katalog)?1:0)+UP.angebote.filter(a=>a.neuer).length; showToast(QU.fehler?'Nicht erreichbar: '+QU.fehler:n?n===1?'Eine neue Version gefunden':n+' neue Versionen gefunden':'Alles ist aktuell',!!QU.fehler);
@@ -497,12 +493,12 @@ function upGesehen(l){ try{ localStorage.setItem('autodash_gesehen',JSON.stringi
 function upHinweisWeg(){ upGesehen([...(UH.l||[]),...(UH.g?[{id:'grundsystem',version:UH.g.version}]:[])]); }
 FHEM.on('start.hinweis',()=>{
   if(!S.adminMode) return;
-  if(!UH.l){ UH.l=[]; gaAngebote().then(l=>{ const s=upSchon(), g=quNeuesGrundsystem(QU.katalog); UH.g=g&&!s.includes('grundsystem@'+g.version)?g:null; UH.l=l.filter(a=>(a.neuer||!a.da&&a.passt&&!a.nurAufWunsch)&&!a.zuNeu&&!s.includes(upKenn(a))&&!(a.da?false:gaAbgelehnt().includes(a.id))); if((UH.l.length||UH.g)&&S.screen==='dash') renderDash(); }); return; }
+  if(!UH.l){ UH.l=[]; gaAngebote().then(l=>{ const s=upSchon(), g=quNeuesGrundsystem(QU.katalog); UH.g=g&&!s.includes('grundsystem@'+g.version)?g:null; UH.l=l.filter(a=>(a.neuer||a.vorschlag)&&!a.zuNeu&&!s.includes(upKenn(a))&&!(a.da?false:gaAbgelehnt().includes(a.id))); if((UH.l.length||UH.g)&&S.screen==='dash') renderDash(); }); return; }
   const n=UH.l.filter(a=>a.neuer).length, m=UH.l.length-n; if(!UH.l.length&&!UH.g) return;
-  const T=[n?`${n} ${n===1?'Modul hat':'Module haben'} ein Update`:'',m?`${m} ${m===1?'Modul passt':'Module passen'} zu deinem Haus`:''].filter(Boolean).join(', ');
+  const T=[n?`${n} ${n===1?'Modul hat':'Module haben'} ein Update`:'',m?`${m} ${m===1?'Modul ist':'Module sind'} für dein Haus empfohlen`:''].filter(Boolean).join(', ');
   return `<div class="ga-hinweis"><div><b>${UH.g?`AutoDash ${escapeHtml(UH.g.version)} ist da`:n?'Neue Versionen':'Mehr für dein Haus'}</b><span>${UH.g&&!T?escapeHtml(UH.g.hinweise?.[0]||'Neue Version')+'.':T+'.'}</span></div>
     <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('${n||UH.g?'updates':'module'}')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
 });
 
 Object.assign(window,{UP,upBereit,upGebraucht,upPaketLesen,upFunktionenSchreiben});
-[upHolen,upAktualisieren,upSuchen,upUnzip,upBeilagen,upAlleAngebote,upHinweisWeg,upOrdner,upCfgSichern,upPaketeGewaehlt,upFunktionSchalten,upFunktionEntfernen,upCfgGewaehlt,upEinspielen,upFhemPruefen,upNurFhem,upZurueckAutodash,upZurueckCfg,upWahl,upVerwerfen,upSeiteNeu,upNeuPruefen,renderUpdatesScreen].forEach(fn=>{ window[fn.name]=fn; });
+[upHolen,upAktualisieren,upSuchen,upUnzip,upBeilagen,upHinweisWeg,upOrdner,upCfgSichern,upPaketeGewaehlt,upFunktionSchalten,upFunktionEntfernen,upCfgGewaehlt,upEinspielen,upFhemPruefen,upNurFhem,upZurueckAutodash,upZurueckCfg,upWahl,upVerwerfen,upSeiteNeu,upNeuPruefen,renderUpdatesScreen].forEach(fn=>{ window[fn.name]=fn; });

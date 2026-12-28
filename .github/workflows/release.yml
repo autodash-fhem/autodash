@@ -1,11 +1,15 @@
 name: Pakete
-# Jeder Push wird geprüft und gebaut. Ein Tag wie v61 veröffentlicht die Pakete als Release.
+# Jeder Push wird geprüft und gebaut. Module aus main kommen danach gleich in den Katalog.
+# Ein neues Grundsystem gibt erst ein Tag wie v61 frei; er legt auch das Release an.
 on:
   push:
     branches: ['**']
     tags: ['v*']
 permissions:
   contents: read
+# Nie zwei Kataloge gleichzeitig schreiben
+concurrency:
+  group: katalog
 jobs:
   bauen:
     runs-on: ubuntu-latest
@@ -24,8 +28,13 @@ jobs:
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "AutoDash $GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.tar.gz --clobber
       # Zweig "pakete": daraus lädt AutoDash Module und neue Versionen (functions/quelle.js)
+      - name: Module in den Katalog
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git fetch -q --depth 1 origin pakete && git worktree add -q ../bisher FETCH_HEAD
+          python3 katalog-mischen.py ../bisher dist/pakete
       - name: Katalog veröffentlichen
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
         run: |
           cd dist/pakete
           git init -q -b pakete

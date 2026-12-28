@@ -22,5 +22,11 @@
  "bisher": {
   "bis": 108,
   "wenn": ""
- }
+ },
+ "noetig": [
+  {
+   "wenn": "^(?!n\\.|initialUsbCheck).*:(notify|DOIF)$",
+   "grund": "In FHEM gibt es schon Regeln"
+  }
+ ]
 }

@@ -40,5 +40,15 @@
  "bisher": {
   "bis": 108,
   "wenn": ":(Shelly|MQTT2_SERVER|MQTT2_DEVICE)$"
- }
+ },
+ "noetig": [
+  {
+   "wenn": ":(Shelly|MQTT2_SERVER|MQTT2_DEVICE)$",
+   "grund": "Du hast Geräte im WLAN"
+  },
+  {
+   "leer": true,
+   "grund": "Damit du Geräte verbinden kannst"
+  }
+ ]
 }

@@ -25,5 +25,11 @@
  "bisher": {
   "bis": 108,
   "wenn": ""
- }
+ },
+ "noetig": [
+  {
+   "geraete": true,
+   "grund": "Damit Heizung und Rollläden nach Uhrzeit laufen"
+  }
+ ]
 }

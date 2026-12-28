@@ -45,7 +45,11 @@ Das Grundsystem kennt kein einzelnes Modul. Module melden sich an festen Plätze
 | `FHEM.on('fest', name => …)`, `FHEM.on('attribute', …)` | Namen, die sich nicht ändern dürfen, und Attribute, in denen Geräte stehen |
 | `GA.wege.<id>` | ein Weg, neue Geräte anzulernen |
 
-Angaben in `paket.json`: `braucht` (kleinste passende Version des Grundsystems), `gruppe`, `icon`, `farbe`, `text`, `kann` und `seite` (so erscheint es auf der Seite „Module“), `brauchtModule`, `geraete` (Vorschlag nur bei passenden Geräten), `bereich` und `suche` (Suchwörter im Geräte-Assistenten), `nurAufWunsch` (wird nicht von selbst vorgeschlagen), `bisher` (steckte früher im Grundsystem und wird bei bestehenden Installationen einmal nachgeladen, siehe `functions/umstieg.js`).
+Angaben in `paket.json`: `braucht` (kleinste passende Version des Grundsystems), `gruppe`, `icon`, `farbe`, `text`, `kann` und `seite` (so erscheint es auf der Seite „Module“), `brauchtModule`, `geraete` (Vorschlag nur bei passenden Geräten), `bereich` und `suche` (Suchwörter im Geräte-Assistenten), `noetig` (wann der Store es empfiehlt und warum), `nurAufWunsch` (wird nicht von selbst vorgeschlagen), `bisher` (steckte früher im Grundsystem und wird bei bestehenden Installationen einmal nachgeladen, siehe `functions/umstieg.js`).
+
+### Veröffentlichen
+
+Eine neue Modulfassung braucht nur eine höhere `version` in `paket.json` und einen Push auf `main`: Nach der Prüfung steht sie im Katalog. Ein neues Grundsystem erscheint erst mit einem Release. Module, die schon das neue Grundsystem brauchen, warten bis dahin.
 
 ## Von unterwegs nutzen
 

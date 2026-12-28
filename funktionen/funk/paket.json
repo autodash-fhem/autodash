@@ -55,5 +55,15 @@
  "bisher": {
   "bis": 108,
   "wenn": ":(CUL|CUL_MAX|TCM|ZWDongle|SIGNALduino|HMUARTLGW|HMLAN)$"
- }
+ },
+ "noetig": [
+  {
+   "wenn": ":(CUL|CUL_MAX|TCM|ZWDongle|SIGNALduino|HMUARTLGW|HMLAN)$",
+   "grund": "Du hast einen Funkstick"
+  },
+  {
+   "leer": true,
+   "grund": "Damit du Geräte verbinden kannst"
+  }
+ ]
 }

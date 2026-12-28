@@ -21,5 +21,11 @@
  "bisher": {
   "bis": 108,
   "wenn": "^Benachrichtigungen"
- }
+ },
+ "noetig": [
+  {
+   "wenn": "^Benachrichtigungen",
+   "grund": "Deine Benachrichtigungen sind in FHEM schon eingerichtet"
+  }
+ ]
 }
