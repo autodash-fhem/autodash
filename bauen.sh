@@ -16,7 +16,8 @@ B=$(sed -n "s/.*BUILD_VERSION='\([^']*\)'.*/\1/p" grundsystem/autodash/core.js |
 grep -oE '\?v=[^"]+' grundsystem/autodash/index.html | while read -r x; do
   [[ $x == "?v=$B" ]] || { echo "index.html: $x statt ?v=$B"; exit 1; }
 done
-[[ -z ${1:-} || $1 == "$V" ]] || { echo "Tag $1 passt nicht zur Version $V"; exit 1; }
+# v111.1 heißt: gleiches Grundsystem, nur neue Module
+[[ -z ${1:-} || $1 == "$V" || $1 =~ ^$V\.[0-9]+$ ]] || { echo "Tag $1 passt nicht zur Version $V"; exit 1; }
 
 find grundsystem funktionen -name '*.js' -print0 | xargs -0 -n1 node --check
 find grundsystem funktionen -name '*.json' -print0 | xargs -0 -n1 python3 -m json.tool >/dev/null

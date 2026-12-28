@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "wetter",
- "version": "6",
+ "version": "7",
  "braucht": 77,
  "titel": "Wetter",
  "gruppe": "Information",
@@ -15,7 +15,7 @@
   "Auf Wunsch spiegelt der Hintergrund das Wetter"
  ],
  "hinweise": [
-  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+  "In der Wochenübersicht steht bei jedem Tag das Datum",
   "Jeder Tag lässt sich zu einem stundengenauen Bericht aufklappen",
   "Quelle wählbar: Open-Meteo, Deutscher Wetterdienst oder wetter.com mit eigenem Schlüssel",
   "Knopf zur Seite deines Ortes auf wetter.com",

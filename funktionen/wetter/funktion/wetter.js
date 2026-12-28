@@ -202,7 +202,7 @@ function wtAufklappen(t){ WT.auf=WT.auf===t?'':t; const y=scrollY; renderWetter(
 function wtWoche(d){
   const T=wtTage(d), lo=Math.min(...T.map(x=>x.tief)), hi=Math.max(...T.map(x=>x.hoch)), p=g=>(g-lo)/Math.max(1,hi-lo)*100;
   return `<div class="b-karte wt-woche">${T.map((x,i)=>{ const [y,m,t]=x.t.split('-').map(Number), n=i?new Date(y,m-1,t).toLocaleDateString('de-DE',{weekday:'short'}).replace('.',''):'Heute', offen=WT.auf===x.t;
-    return `<button data-tag="${x.t}" aria-expanded="${offen}" onclick="wtAufklappen('${x.t}')"><b>${n}${i>6?`<em>${t}.${m}.</em>`:''}</b>${wtSymbol(x.c)}<small>${x.cm>=.5?wtZahl(x.cm)+' cm':x.p>=10?Math.round(x.p)+' %':''}</small><span>${wtRund(x.tief)}</span><u><i style="left:${p(x.tief).toFixed(0)}%;right:${(100-p(x.hoch)).toFixed(0)}%"></i></u><span>${wtRund(x.hoch)}</span>${bIcon('ti-chevron-down')}</button>${offen?wtTagHtml(d,x,i):''}`; }).join('')}</div>`;
+    return `<button data-tag="${x.t}" aria-expanded="${offen}" onclick="wtAufklappen('${x.t}')"><b>${n}<em>${x.t.slice(8)}.${x.t.slice(5,7)}.</em></b>${wtSymbol(x.c)}<small>${x.cm>=.5?wtZahl(x.cm)+' cm':x.p>=10?Math.round(x.p)+' %':''}</small><span>${wtRund(x.tief)}</span><u><i style="left:${p(x.tief).toFixed(0)}%;right:${(100-p(x.hoch)).toFixed(0)}%"></i></u><span>${wtRund(x.hoch)}</span>${bIcon('ti-chevron-down')}</button>${offen?wtTagHtml(d,x,i):''}`; }).join('')}</div>`;
 }
 function renderWetter(){
   const L=dashListen(), d=wtDa(), l=d&&wtLage(d), mess=aussenTemperatur(L), G=wtGemessen(L), heute=d&&wtTage(d)[0], c=d?.current, y=app.querySelector('.wt-lauf')?.scrollLeft||0;
