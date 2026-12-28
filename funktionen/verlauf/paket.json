@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "verlauf",
- "version": "4",
+ "version": "5",
  "braucht": 81,
  "titel": "Verlauf",
  "gruppe": "Information",
@@ -11,10 +11,12 @@
  "seite": "verlauf",
  "kann": [
   "Kurven für Temperatur, Feuchte und andere Messwerte",
+  "Heizzeiten je Raum als Zeitleiste, heute und gestern",
   "Direkt auf der Seite eines Geräts",
   "Liest vorhandene FHEM-Protokolle ein"
  ],
  "hinweise": [
+  "Heizzeiten auf der Heizungskarte: wann heute und gestern geheizt wurde, als Zeitleiste",
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Kurze Lücken bis 6 Stunden werden gepunktet überbrückt, als geschätzt gekennzeichnet",
   "Auf Wunsch die Außenwerte des Wetterdienstes dazu, auch für frühere Jahre",

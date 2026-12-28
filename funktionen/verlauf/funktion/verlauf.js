@@ -1,6 +1,7 @@
 // Funktion: Verlauf. Zeichnet Messwerte sparsam auf und zeigt sie als Kurven.
 //
 // FHEM:  Verlauf      Attribut reihen "Gerät:Reading:Schwelle[:s] …"  s = Einstellwert, darf beliebig alt sein
+//                                                       r = Schaltzustand, wird als 0 oder 100 geschrieben
 //        n.Verlauf    der Takt, alle 5 Minuten
 // Dateien in ./log/verlauf/, je Messwert zwei:
 //   <Gerät>-<Reading>.csv    "Sekunden Wert"          nur bei Änderung, mindestens stündlich, 100 bis 130 Tage
@@ -13,7 +14,7 @@
 // Berechnetes ist immer kenntlich: Lücken bis 6 Stunden überbrückt eine gepunktete Linie, längere bleiben
 // offen. Kennzahlen rechnen nur mit Messungen. "Wetterdienst" holt der Browser auf Wunsch von Open-Meteo,
 // dorthin gehen nur die auf etwa einen Kilometer gerundeten Koordinaten; gespeichert wird davon nichts.
-const VL='Verlauf', VL_VERSION='2', VL_WD='wetterdienst', VE=escapeHtml;
+const VL='Verlauf', VL_VERSION='3', VL_WD='wetterdienst', VE=escapeHtml;
 const VL_TAKT=String.raw`{
 my $n="Verlauf";my $h=$defs{$n};my $o="./log/verlauf";
 if($h&&(-d $o||mkdir($o))){
@@ -24,6 +25,7 @@ foreach my $r (split(/ /,AttrVal($n,"reihen",""))){
 my ($g,$k,$s,$fest)=split(/:/,$r);next if(!$defs{$g});
 my $f="$g-$k";$f=~s/[^\w.\-]/_/g;$f="$o/$f";
 my $v=ReadingsVal($g,$k,"");
+$v=$v=~/^(on|true|open|an|1)\b/i?100:$v=~/^(off|false|closed|aus|0)\b/i?0:"" if(($fest||"") eq "r");
 if($v=~/^\s*(-?\d+(?:\.\d+)?)/){$v=$1+0;
 if($fest||ReadingsAge($g,$k,0)<43200){
 my $a=$m->{$f};
@@ -165,7 +167,7 @@ function vlReihen(){
 }
 const vlName=r=>r.id===VL_WD?'Wetterdienst':nameVon(r.g)+(/^power_\d$/.test(r.k)?' '+(+r.k.slice(-1)+1):''), vlRaum=r=>S.rooms.find(x=>x.deviceIds.includes(r.g))?.name||'';
 const vlWert=r=>{ const st=S.deviceStates[r.g]||{}, x=parseFloat(st[r.k]??vlDev(r.g)?.Readings?.[r.k]?.Value); return x; };
-const vlAttr=()=>vlReihen().flatMap(r=>[[r.g,r.k,VL_ARTEN[r.art].s].join(':'),...(r.soll?[[r.g,r.soll,.1,'s'].join(':')]:[])]);
+const vlAttr=()=>vlReihen().flatMap(r=>[[r.g,r.k,VL_ARTEN[r.art].s].join(':'),...(r.soll?[[r.g,r.soll,.1,'s'].join(':')]:[])]).concat([...new Set(dashListen().heizung.map(id=>hzQuelle(isSensorDupId(id)?realNameFromDupId(id):id)).filter(q=>q?.relais).map(q=>[q.g,q.k,1,'r'].join(':')))]);
 async function vlAnlegen(){
   const alt=(vlDev(VL)?.Attributes?.reihen||'').split(' ').filter(Boolean), schluessel=x=>x.split(':').slice(0,2).join(':'), da=new Set(alt.map(schluessel)), alle=[...alt.filter(x=>vlDev(x.split(':')[0])),...vlAttr().filter(x=>!da.has(schluessel(x)))];
   if(!alle.length) throw new Error('Keine Messwerte gefunden');
@@ -440,11 +442,58 @@ FHEM.on('geraet.verlauf',n=>{
   setTimeout(()=>{ const el=app.querySelector(`.vl-karte[data-id="${CSS.escape(r.id)}"] .vl-bild`); if(!el||el.dataset.da) return; el.dataset.da=1; vlDaten([r],'tag',0).then(D=>{ if(!el.isConnected) return; D.karte=true; el.style.height=''; vlBild(el,D,{h:160}); }).catch(()=>{ el.textContent='Nicht geladen'; }); });
   return `<div class="b-karte vl-karte" data-id="${VE(r.id)}"><div class="vl-k"><b>${VE(R.length>1?'Verlauf':VL_ARTEN[r.art].t)}</b>${R.length>1?`<span class="vl-arten">${R.slice(0,3).map(x=>`<button aria-pressed="${x===r}" onclick="VLS.karte['${n}']='${x.id}';renderVerwaltung()">${x.art==='strom'?VE(vlName(x).replace(nameVon(n),'').trim()||'Leistung'):{temp:'Temp.',feuchte:'Feuchte'}[x.art]||VL_ARTEN[x.art].t}</button>`).join('')}</span>`:''}</div><div class="vl-kopf"></div><div class="vl-bild" style="height:160px"></div><button class="gv-knopf" onclick="vlOeffnen('${r.id}','geraet')">Woche, Monat, Jahr</button></div>`;
 });
+// ── Heizzeiten ───────────────────────────────────────────
+// Wann wurde heute und gestern geheizt? Beim Heizkörper sagt es das Ventil, bei der Fußbodenheizung das
+// Relais. Welches Relais zu einem Raum gehört, weiß der Platz heizung.stellglied (Name → {g,k,relais}).
+const HZ={tag:{},da:new Map(),holt:new Set()}, HZ_AB=5; // ab so viel Prozent gilt das Ventil als offen
+function hzQuelle(n){ const r=vlReihen().find(x=>x.g===n&&x.art==='ventil'); if(r) return {g:r.g,k:r.k}; const q=FHEM.run('heizung.stellglied',n); return q&&vlDev(q.g)&&!/[:\s]/.test(q.g+q.k)?q:null; }
+const hzTag=vor=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-vor); const e=new Date(d); e.setDate(e.getDate()+1); return [d/1000,e/1000]; };
+const hzDauer=m=>{ m=Math.round(m/5)*5; const h=Math.floor(m/60); return [h?h+' Std.':'',m%60||!h?m%60+' Min.':''].filter(Boolean).join(' '); };
+// Messungen zu Stücken [von, bis, Prozent]; geschrieben wird mindestens stündlich, danach fehlt etwas
+function hzStuecke(p,von,bis){
+  const o=[]; p.forEach((x,i)=>{ const a=Math.max(x.t,von), e=Math.min(p[i+1]?.t??bis,x.t+7800,bis); if(e>a) o.push([a,e,x.v]); }); return o;
+}
+function hzAuswerten(p,von,bis){
+  const st=hzStuecke(p,von,bis), an=st.filter(x=>x[2]>=HZ_AB), z=[];
+  // Kurze Pausen gehören dazu, das Ventil regelt ständig nach
+  an.forEach(x=>{ const l=z.at(-1); if(l&&x[0]-l[1]<=1200){ l[1]=x[1]; l[2]=Math.max(l[2],x[2]); } else z.push([...x]); });
+  return {st,z:z.filter(x=>x[1]-x[0]>=600),min:an.reduce((a,x)=>a+x[1]-x[0],0)/60,gemessen:st.reduce((a,x)=>a+x[1]-x[0],0)};
+}
+async function hzLaden(n,vor){
+  const q=hzQuelle(n), k=n+'|'+vor, alt=HZ.da.get(k), [von,ende]=hzTag(vor); if(!q||HZ.holt.has(k)||alt&&alt.von===von&&(vor||Date.now()-alt.z<240000)) return; HZ.holt.add(k);
+  try{ const [p]=await vlHolen([q.g+'-'+q.k],von); HZ.da.set(k,{z:Date.now(),von,ende,p:p.filter(x=>x.t<=ende)}); }catch(e){ if(!alt) HZ.da.set(k,{z:Date.now()-180000,von,ende,p:[],fehler:e.message}); }
+  HZ.holt.delete(k); const el=app.querySelector(`.hz[data-n="${CSS.escape(n)}"]`); if(el&&(HZ.tag[n]||0)===vor) el.innerHTML=hzInhalt(n);
+}
+function hzInhalt(n){
+  const vor=HZ.tag[n]||0, d=HZ.da.get(n+'|'+vor), q=hzQuelle(n), wahl=`<span class="vl-arten">${['Heute','Gestern'].map((t,i)=>`<button aria-pressed="${i===vor}" onclick="hzWahl('${n}',${i})">${t}</button>`).join('')}</span>`;
+  const kopf=t=>`<div class="hz-k"><span><b>Heizzeiten</b><small>${t}</small></span>${wahl}</div>`;
+  if(!d) return kopf('Wird geladen …')+'<div class="hz-b"></div>';
+  if(d.fehler) return kopf('Nicht geladen');
+  const bis=Math.min(d.ende,Date.now()/1000), L=d.ende-d.von, X=t=>((t-d.von)/L*1000).toFixed(1), a=hzAuswerten(d.p,d.von,bis);
+  if(!a.st.length) return kopf(vor?'Von gestern gibt es keine Aufzeichnung':'Die Aufzeichnung beginnt gerade');
+  const mal=a.z.map(z=>`${vlU(z[0])} bis ${bis-z[1]<60&&!vor?'jetzt':vlU(z[1])}`), text=a.min>=5?`${hzDauer(a.min)} geheizt`:'Nicht geheizt';
+  // Wo nichts gemessen wurde, bleibt die Bahn leer statt "aus" vorzutäuschen
+  const balken=a.st.map(x=>`<rect class="hz-m" x="${X(x[0])}" y="38" width="${(X(x[1])-X(x[0])).toFixed(1)}" height="2"></rect>${x[2]>=HZ_AB?(h=>`<rect class="hz-h" x="${X(x[0])}" y="${(40-h).toFixed(1)}" width="${Math.max(3,X(x[1])-X(x[0])).toFixed(1)}" height="${h.toFixed(1)}"></rect>`)(10+30*Math.min(100,x[2])/100):''}`).join('');
+  return kopf(text)+`<div class="hz-b"><svg viewBox="0 0 1000 40" preserveAspectRatio="none" role="img" aria-label="${text}${mal.length?': '+mal.join(', '):''}">${[250,500,750].map(x=>`<line x1="${x}" x2="${x}" y1="0" y2="40"></line>`).join('')}${balken}${vor?'':`<line class="hz-j" x1="${X(bis)}" x2="${X(bis)}" y1="0" y2="40"></line>`}</svg></div>
+    <div class="hz-u" aria-hidden="true">${[0,6,12,18,24].map(x=>`<span style="left:${x/.24}%">${x===24?'24 Uhr':x}</span>`).join('')}</div>${mal.length?`<p class="hz-z">${mal.map(x=>`<span>${x}</span>`).join('')}</p>`:''}${q?.relais?'':'<small>Je höher der Balken, desto weiter war das Ventil offen</small>'}`;
+}
+function hzWahl(n,i){ HZ.tag[n]=i; const el=app.querySelector(`.hz[data-n="${CSS.escape(n)}"]`); if(el) el.innerHTML=hzInhalt(n); hzLaden(n,i); }
+FHEM.on('geraet.karte',(n,typ)=>{ if(typ!=='thermostat'||!vlDa()||!hzQuelle(n)) return ''; setTimeout(()=>hzLaden(n,HZ.tag[n]||0)); return `<div class="hz" data-n="${VE(n)}">${hzInhalt(n)}</div>`; });
+// In der Liste der Heizungen genügt die Dauer von heute
+let _hzListe=0;
+async function hzListe(){
+  if(Date.now()-_hzListe<300000) return; _hzListe=Date.now(); const N=[...new Set(dashListen().heizung.map(id=>isSensorDupId(id)?realNameFromDupId(id):id))].map(n=>[n,hzQuelle(n)]).filter(x=>x[1]); if(!N.length) return;
+  const [von,ende]=hzTag(0); try{ const D=await vlHolen(N.map(([,q])=>q.g+'-'+q.k),von); N.forEach(([n],i)=>HZ.da.set(n+'|0',{z:Date.now(),von,ende,p:D[i]})); }catch{ return; }
+  if(S.screen==='dash'){ const y=scrollY; renderDash(); scrollTo(0,y); }
+}
+FHEM.on('geraet.zeile',(n,typ)=>{ if(typ!=='thermostat'||!vlDa()||!hzQuelle(n)) return; hzListe(); const d=HZ.da.get(n+'|0'); if(!d||d.von!==hzTag(0)[0]) return; const m=hzAuswerten(d.p,d.von,Math.min(d.ende,Date.now()/1000)).min; return m>=5?`Heute ${hzDauer(m)} geheizt`:undefined; });
+const hzStil=document.createElement('style'); hzStil.textContent='.hz{display:grid;gap:8px;width:100%;margin-top:14px;padding:14px;box-sizing:border-box;border-radius:18px;background:var(--leise)}.hz-k{display:flex;align-items:center;justify-content:space-between;gap:10px}.hz-k>:first-child{min-width:0}.hz .vl-arten{flex:none;gap:4px}.hz .vl-arten button{padding:0 11px}.hz-k b{display:block;font-size:15px}.hz small{color:var(--t2);font-size:13.5px;line-height:1.35}.hz-b{height:44px}.hz-b svg{display:block;width:100%;height:100%;overflow:visible}.hz-b line{stroke:var(--br);stroke-width:1;vector-effect:non-scaling-stroke}.hz-b .hz-j{stroke:var(--t1);stroke-width:2}.hz-m{fill:var(--t2);opacity:.45}.hz-m,.hz-h{shape-rendering:crispEdges}.hz-h{fill:var(--heiz)}.hz-u{position:relative;height:16px;color:var(--t2);font-size:12px;margin-top:-4px}.hz-u span{position:absolute;transform:translateX(-50%)}.hz-u span:first-child{transform:none}.hz-u span:last-child{transform:translateX(-100%);white-space:nowrap}.hz-z{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:14px;font-variant-numeric:tabular-nums}'; document.head.appendChild(hzStil);
+
 // Gefundene Protokolle nicht übersehen lassen
 FHEM.on('start.hinweis',()=>{ if(!S.adminMode||VLS.stand?.wie!=='wahl'||VLS.spaeter) return; const n=new Set(VLS.stand.bestand.flatMap(x=>x.g)).size;
   return `<div class="ga-hinweis"><div><b>Alte Messwerte gefunden</b><span>FHEM hat für ${n} ${n===1?'Gerät':'Geräte'} schon mitgeschrieben. Welche sollen als Kurve erscheinen?</span></div><div class="ga-reihe"><button class="ga-hell" onclick="VLS.g='';goScreen('verlauf');scrollTo(0,0)">Auswählen</button><button class="ga-leer" onclick="VLS.spaeter=true;renderDash()">Später</button></div></div>`; });
 FHEM.on('sensor.kurve',n=>{ if(!vlDa()||innerWidth<360) return; const r=vlReihen().find(x=>x.g===n&&x.art==='temp'); if(!r) return; vlFunken(); return vlFunke(r,60,28); });
-Object.assign(window,{VLS,vlOeffnen,vlZurueck,vlZeit,vlSchritt,vlDazu,vlStarten,vlWechsel,vlReihen,vlAnlegen,vlAbbruch,vlStandLaden,vlStandZeigen,vlHaken,vlAlle,vlLesen,vlOhne,vlNochmal,vlDaten,renderVerlauf});
+Object.assign(window,{hzWahl,VLS,vlOeffnen,vlZurueck,vlZeit,vlSchritt,vlDazu,vlStarten,vlWechsel,vlReihen,vlAnlegen,vlAbbruch,vlStandLaden,vlStandZeigen,vlHaken,vlAlle,vlLesen,vlOhne,vlNochmal,vlDaten,renderVerlauf});
 let _vlBreite=innerWidth; addEventListener('resize',()=>{ if(innerWidth===_vlBreite) return; _vlBreite=innerWidth; if(S.screen==='verlauf') renderVerlauf(); else if(app.querySelector('.vl-karte')) renderVerwaltung(); });
 // Selbst einrichten, neue Sensoren aufnehmen, Ablauf nach Updates erneuern
 const _vlStart=setInterval(()=>{ if(['loading','setup'].includes(S.screen)||!S.allDevices.length) return; clearInterval(_vlStart); if(!S.adminMode) return;

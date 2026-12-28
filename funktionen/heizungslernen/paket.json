@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "heizungslernen",
- "version": "6",
+ "version": "7",
  "braucht": 104,
  "titel": "Heizung lernen",
  "gruppe": "Heizung",
@@ -16,6 +16,7 @@
   "Zeigt, ob die Heizkurve passt"
  ],
  "hinweise": [
+  "Nennt dem Modul „Verlauf“ das Relais der Fußbodenheizung, damit auch dort Heizzeiten erscheinen",
   "Rechnet auf Wunsch die Sonne ein: Kommt genug, heizt AutoDash vorher bis zu 1° weniger. Zuerst zeigt es nur, was es tun würde",
   "Klarer Text, wenn kein Vorheizen nötig ist, und genauere Vorhersage über den Tag hinweg",
   "Heizt jetzt selbst vor: Sobald ein Raum drei Messungen hat, ist er zur Schaltzeit im Heizplan warm",
