@@ -1,14 +1,14 @@
 {
  "art": "grundsystem",
- "version": "v107",
- "titel": "Grundsystem v107",
+ "version": "v108",
+ "titel": "Grundsystem v108",
  "hinweise": [
+  "Updates in einem Schritt: „Alle aktualisieren“ spielt Grundsystem und Module zusammen ein",
+  "Module können eigene Anzeigen ergänzen, ohne dass dafür ein neues Grundsystem nötig ist",
   "Thermostate zeigen direkt auf ihrer Karte, was das lernende Heizen bewirkt",
   "Heizung: Geräteseite und Listen zeigen, wenn ein Raum gerade vorheizt",
   "Sensoren und Thermostate zeigen, wie alt ihr Messwert ist. Überholte Werte erscheinen grau und unter „Probleme“",
   "Wandthermostate zeigen die Wunschtemperatur am Drehknopf ohne Einstellung",
-  "Neue Versionen und Module kommen jetzt direkt aus dem Internet, eingespielt wird erst nach deiner Zustimmung",
-  "Braucht ein Modul ein anderes, kommt es gleich mit",
-  "Neue Funktion „Sonnenschutz“: lässt sich komplett in AutoDash einrichten, auch ohne eigenen Außenfühler"
+  "Neue Versionen und Module kommen jetzt direkt aus dem Internet, eingespielt wird erst nach deiner Zustimmung"
  ]
 }

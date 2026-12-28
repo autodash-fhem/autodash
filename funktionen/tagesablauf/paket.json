@@ -2,7 +2,7 @@
  "art": "funktion",
  "id": "tagesablauf",
  "version": "1",
- "braucht": 106,
+ "braucht": 104,
  "brauchtModule": [
   "heizabsenkung"
  ],

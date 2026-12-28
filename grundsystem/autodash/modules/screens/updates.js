@@ -136,10 +136,18 @@ async function upBeilagen(g){
 }
 // Module und Grundsystem aus der Quelle holen und zur Auswahl stellen
 async function upHolen(ids){
-  if(UP.holt||UP.laeuft||!ids.length) return; UP.holt=true; UP.fehler=[]; renderUpdatesScreen();
+  if(UP.holt||UP.laeuft||!ids.length) return;
+  if(!ids.includes('grundsystem')&&(UP.angebote||[]).some(a=>ids.includes(a.id)&&a.mitGrund)&&quNeuesGrundsystem(QU.katalog)) ids=['grundsystem',...ids]; UP.holt=true; UP.fehler=[]; renderUpdatesScreen();
   const F=[], fehler=[]; if(!UP.funktionen) UP.funktionen=await readFunktionen().catch(()=>[]);
   await Promise.all(ids.map(async id=>{ try{ F.push(await quPaket(id)); }catch(e){ fehler.push(e.message); } }));
   UP.holt=false; await upPaketeGewaehlt(F); if(fehler.length){ UP.fehler=[...(UP.fehler||[]),...new Set(fehler)]; renderUpdatesScreen(); }
+}
+// Alles, was es neu gibt, in einem Durchgang: laden, nachfragen, einspielen
+const upNeuere=()=>[...(quNeuesGrundsystem(QU.katalog)?[{...QU.katalog.grundsystem,id:'grundsystem',titel:'Grundsystem',alt:upKurz(BUILD_VERSION)}]:[]),...(UP.angebote||[]).filter(a=>a.neuer&&!a.zuNeu).map(a=>({...a,alt:(UP.funktionen||[]).find(f=>f.id===a.id)?.version||''}))];
+async function upAktualisieren(){
+  UP.pakete=[]; await upHolen(upNeuere().map(a=>a.id)); if(!UP.pakete.length||UP.fehler?.length||UP.pakete.some(upSperre)) return;
+  await upEinspielen(); // fragt vorher nach
+  if(!UP.schritte){ UP.pakete=[]; renderUpdatesScreen(); }
 }
 async function upAlleAngebote(){
   const l=(UP.angebote=await gaAngebote()).filter(a=>(a.neuer||!a.da&&a.passt)&&!a.zuNeu), g=quNeuesGrundsystem(QU.katalog);
@@ -438,10 +446,11 @@ function renderUpdatesScreen(){
     body+=karte(E(UP.titel),'ti-download',UP.schritte.map(z=>`<div style="display:flex;gap:10px;padding:.6rem 0;border-top:0.5px solid var(--br);margin-top:.3rem;opacity:${z.stand==='offen'?.6:1}"><i class="ti ${icon[z.stand]}" style="font-size:18px;color:${z.stand==='fehler'?'#C0392B':'var(--a)'}" aria-hidden="true"></i><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span>${E(z.t)}</span><span style="color:var(--t2);font-size:12.5px">${wort[z.stand]}</span></div>${z.info?`<div style="${klein};overflow-wrap:anywhere">${E(z.info)}</div>`:''}</div></div>`).join('')
       +(UP.fertig?`<div class="info-box ${UP.fertig==='ok'?'ok':UP.fertig==='teils'?'warn':'err'}" style="margin:.8rem 0 0">${UP.fertig==='ok'?UP.neuLaden?'Fertig. Die App lädt gleich neu.':'Fertig.':UP.fertig==='teils'?'Fertig, aber nicht alles hat geklappt.':'Abgebrochen. Die folgenden Schritte wurden nicht ausgeführt.'}</div>${UP.neuLaden?'<button class="go-btn" style="margin:.8rem 0 0" onclick="upSeiteNeu()">Seite neu laden</button>':''}`:`<div style="${klein};margin-top:.6rem">Bitte diese Seite geöffnet lassen.</div>`));
   }
-  const neuG=quNeuesGrundsystem(QU.katalog), online=!!QU.basis;
+  const online=!!QU.basis;
   if(!UP.laeuft){
     if(UP.holt) body+=karte('Wird geladen','ti-download',`<div style="${klein};margin-top:.4rem">Einen Moment, AutoDash holt die Dateien …</div>`);
-    if(neuG&&!l.some(p=>p.art==='grundsystem')&&!UP.holt) body+=karte(`AutoDash ${E(neuG.version)} ist da`,'ti-sparkles',`<div style="${klein};margin-top:.4rem">Installiert ist ${E(upKurz(BUILD_VERSION))}.${neuG.groesse?' Größe '+quGroesse(neuG.groesse)+'.':''}</div>${neuG.hinweise?.length?`<ul style="${klein};margin:.4rem 0 0;padding-left:1.1rem">${neuG.hinweise.slice(0,5).map(h=>`<li>${E(h)}</li>`).join('')}</ul>`:''}<button class="go-btn" style="margin:.8rem 0 0" onclick="upAlleAngebote()">Laden und ansehen</button>`);
+    const neuL=online&&!UP.holt&&!l.length?upNeuere():[];
+    if(neuL.length) body+=karte(neuL.length===1?'Ein Update':neuL.length+' Updates','ti-sparkles',`<div style="height:.6rem"></div>${neuL.map(a=>zeile(E(a.titel),`${E(a.alt)} → ${E(a.version)}${a.groesse?', '+quGroesse(a.groesse):''}`,'',(a.id==='grundsystem'?a.hinweise||[]:[a.neu||'']).filter(Boolean).length?`<ul style="${klein};margin:.4rem 0 0;padding-left:1.1rem">${(a.id==='grundsystem'?a.hinweise.slice(0,3):[a.neu]).map(h=>`<li>${E(h)}</li>`).join('')}</ul>`:'')).join('')}<button class="go-btn" style="margin:.8rem 0 0" onclick="upAktualisieren()">${neuL.length===1?'Aktualisieren':'Alle aktualisieren'}</button>${neuL.length>1?`<button class="back-btn" style="margin:.5rem 0 0" onclick="upHolen(${E(JSON.stringify(neuL.map(a=>a.id)))})">Einzeln auswählen</button>`:''}`);
     if(l.length){
       const bereit=l.filter(p=>p.an&&!upSperre(p)).length;
       body+=karte('Ausgewählt','ti-package',`<div style="height:.6rem"></div>${l.map((p,i)=>{
@@ -464,7 +473,7 @@ function renderUpdatesScreen(){
     const fk=UP.funktionen;
     body+=karte('Installiert','ti-apps',`<div style="height:.6rem"></div>${zeile('Grundsystem',E(upKurz(BUILD_VERSION)))}${!fk?`<div style="${klein}">Lade …</div>`:fk.length?fk.map(x=>{ const fe=S.funktionsFehler?.[x.id], tut=UP.schaltet===x.id;
       return zeile(E(x.titel),'Version '+E(x.version)+(tut?', bitte warten …':x.an===false?', ausgeschaltet':''),`<span class="card-config-btn" role="button" tabindex="0" aria-label="${E(x.titel)} entfernen" title="Entfernen" onclick="upFunktionEntfernen('${E(x.id)}')"><i class="ti ti-trash" aria-hidden="true"></i></span>${schalter(x.an!==false,`upFunktionSchalten('${E(x.id)}',this.checked)`,x.titel,!!UP.schaltet)}`,fe?`<div class="info-box err" style="margin:.5rem 0 0">Nicht geladen: ${E(fe)}</div>`:''); }).join(''):`<div style="border-top:0.5px solid var(--br);padding:.8rem 0;${klein}">Noch keine Funktionen installiert.</div>`}`);
-    const an=(UP.angebote||[]).filter(a=>(!a.da||a.neuer)&&!l.some(p=>p.info.id===a.id)), ger={shutter:'Rollläden',thermostat:'Heizung',light:'Licht',switch:'Schalter',sensor:'Sensoren'};
+    const an=(UP.angebote||[]).filter(a=>(!a.da||a.neuer&&a.zuNeu)&&!l.some(p=>p.info.id===a.id)), ger={shutter:'Rollläden',thermostat:'Heizung',light:'Licht',switch:'Schalter',sensor:'Sensoren'};
     if(an.length) body+=karte('Weitere Module','ti-sparkles',`<div style="height:.6rem"></div>${an.filter(a=>(a.passt||a.neuer)&&!a.zuNeu).length>1?'<button class="go-btn" style="margin:0 0 .6rem" onclick="upAlleAngebote()">Alle auswählen</button>':''}${[...an].sort((a,b)=>b.passt-a.passt).map(a=>zeile(E(a.titel),a.zuNeu?`Braucht zuerst AutoDash v${E(a.braucht)}`:a.passt?E(a.text)+(a.groesse?` (${quGroesse(a.groesse)})`:''):'Braucht '+a.geraete.map(g=>ger[g]||g).join(' oder '),a.passt&&!a.zuNeu?`<button class="back-btn" style="width:auto;padding:0 14px;height:40px;margin:0" onclick="gaInstallieren('${E(a.id)}')">${a.neuer?'Aktualisieren':'Auswählen'}</button>`:'')).join('')}`);
     const f=UP.fhem;
     body+=karte('FHEM','ti-server-2',`${f&&!f.laeuft?`<div class="info-box ${f.fehler?'err':f.aktuell&&!f.anzahl?'ok':'warn'}" style="margin:.7rem 0 0">${f.fehler?'Prüfung fehlgeschlagen':f.anzahl?`${upAnzahl(f.anzahl)} ${f.anzahl===1?'kann':'können'} aktualisiert werden`:'FHEM ist aktuell'}</div>${f.text?`<details style="${klein};margin-top:.4rem"><summary style="cursor:pointer">Meldung von FHEM</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;max-height:220px;overflow-y:auto">${E(f.text)}</pre></details>`:''}`:''}
@@ -490,7 +499,7 @@ FHEM.on('start.hinweis',()=>{
   const n=UH.l.filter(a=>a.neuer).length, m=UH.l.length-n; if(!UH.l.length&&!UH.g) return;
   const T=[n?`${n} ${n===1?'Modul hat':'Module haben'} ein Update`:'',m?`${m} ${m===1?'Modul passt':'Module passen'} zu deinem Haus`:''].filter(Boolean).join(', ');
   return `<div class="ga-hinweis"><div><b>${UH.g?`AutoDash ${escapeHtml(UH.g.version)} ist da`:n?'Neue Versionen':'Mehr für dein Haus'}</b><span>${UH.g&&!T?escapeHtml(UH.g.hinweise?.[0]||'Neue Version')+'.':T+'.'}</span></div>
-    <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('updates');upAlleAngebote()">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
+    <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('updates')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
 });
 
-[upHolen,upSuchen,upUnzip,upBeilagen,upAlleAngebote,upHinweisWeg,upOrdner,upCfgSichern,upPaketeGewaehlt,upFunktionSchalten,upFunktionEntfernen,upCfgGewaehlt,upEinspielen,upFhemPruefen,upNurFhem,upZurueckAutodash,upZurueckCfg,upWahl,upVerwerfen,upSeiteNeu,upNeuPruefen,renderUpdatesScreen].forEach(fn=>{ window[fn.name]=fn; });
+[upHolen,upAktualisieren,upSuchen,upUnzip,upBeilagen,upAlleAngebote,upHinweisWeg,upOrdner,upCfgSichern,upPaketeGewaehlt,upFunktionSchalten,upFunktionEntfernen,upCfgGewaehlt,upEinspielen,upFhemPruefen,upNurFhem,upZurueckAutodash,upZurueckCfg,upWahl,upVerwerfen,upSeiteNeu,upNeuPruefen,renderUpdatesScreen].forEach(fn=>{ window[fn.name]=fn; });

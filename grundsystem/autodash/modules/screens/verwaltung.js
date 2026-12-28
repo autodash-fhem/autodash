@@ -336,7 +336,7 @@ function gvGeraetHtml(){
   const mehr=blZeilen(d);
   return [gvTitel(n),[gvRaum(n)?.name||'Ohne Raum',gvSys(d)].join(', '),`
     ${p?`<div class="info-box warn">${E(p)}</div>`:''}
-    ${gpBedienung(n,typ.type,d)}${gpKarte(n,typ.type)}${FHEM.run('geraet.verlauf',n)||''}
+    ${gpBedienung(n,typ.type,d)}${FHEM.alle('geraet.seite',n,typ.type,d).join('')}${gpKarte(n,typ.type)}${FHEM.run('geraet.verlauf',n)||''}
     <div class="b-raster vier">${bMini('ti-pencil','rollo','Name, Raum','gvNamen()')}${bMini('ti-palette','regel','Anzeige',"gvZeige('anzeige')")}${typ.type==='shutter'&&sonnenschutzDevice()?bMini('ti-sun','licht','Sonnen&shy;schutz',"goScreen('sonnenschutz')"):''}${bMini('ti-git-branch','regel','Regeln'+(b?.regeln.length?` (${b.regeln.length})`:''),"gvZeige('benutzt')")}${bMini(cfg.locked?'ti-lock':'ti-lock-open','grau',cfg.locked?'Gesperrt':'Sperren',`gvSperren(${!cfg.locked})`,!!cfg.locked)}${bMini('ti-replace','sensor','Ersetzen','gvErsetzenStart()')}${S.adminMode?bMini('ti-code','grau','Technik','gvTechnik()'):''}${bMini('ti-trash','heiz','Entfernen',`gvLoeschenStart(['${n}'])`)}</div>
     ${mehr?gvListe(mehr):''}`,`<button class="icon-btn${an?' an':''}" aria-pressed="${an}" aria-label="Auf der Startseite anheften" onclick="gvAnheften(${!an});renderVerwaltung()">${bIcon(an?'ti-pin-filled':'ti-pin')}</button>`];
 }

@@ -219,16 +219,17 @@ function hlPlan(n,tag){
 }
 // Nächster Sprung nach oben: {in: Stunden ab jetzt, um, auf, von}
 function hlNaechster(n){
-  const j=bJetzt(), h=new Date().getDay(); let vor=null;
+  const j=bJetzt(), h=new Date().getDay(); let vor=null, seit=0, davor=NaN; // seit wann gilt die kühlere Temperatur, und was galt davor?
   for(let i=0;i<3;i++){ const l=hlPlan(n,HL_TAGE[(h+i)%7]); if(l===null) return null;
-    for(const [t,g] of l){ if(vor!==null&&g>=vor+.5&&i*24+t>j) return {in:i*24+t-j,um:t,tag:i,auf:g,von:vor}; vor=g; } }
+    for(const [t,g] of l){ if(vor!==null&&g>=vor+.5&&i*24+t>j) return {in:i*24+t-j,um:t,tag:i,auf:g,von:vor,ab:Math.max(0,seit-j),davor}; if(g!==vor){ davor=vor??NaN; seit=i*24+t; vor=g; } } }
   return {};
 }
 function hlVorhersage(n,w){
   const s=hlNaechster(n); if(!s||!s.auf||w.n<HL_BRAUCHT||isNaN(w.rate)) return s&&s.auf?{s}:null;
   const T=thermoWerte(n).ist; if(isNaN(T)) return {s};
   // So kalt ist der Raum dann vermutlich: Er kühlt aus, bis die alte Solltemperatur ihn hält
-  const kalt=!isNaN(w.k)&&!isNaN(w.A)?w.A+(T-w.A)*Math.exp(-w.k*s.in):T-.2*s.in, dann=Math.min(Math.max(kalt,s.von-.3),Math.max(T,s.von)), dT=s.auf-w.tol-dann;
+  // Bis zur Absenkung heizt das Ventil normal nach Plan weiter, das Auskühlen beginnt erst dann.
+  const start=s.ab>0&&s.davor>s.von?s.davor:T, h=s.in-s.ab, kalt=!isNaN(w.k)&&!isNaN(w.A)?w.A+(start-w.A)*Math.exp(-w.k*h):start-.2*h, dann=Math.min(Math.max(kalt,s.von-.3),Math.max(start,s.von)), dT=s.auf-w.tol-dann;
   if(dT<=.1) return {s,warm:true};
   const m=Math.max(5,Math.round((w.tot+w.rate*Math.max(0,dT-.2))/5)*5);
   return {s,min:Math.min(m,HL_HOECHSTENS),lang:m>HL_HOECHSTENS};
@@ -248,7 +249,7 @@ function hlKarte(c){
     const b=v.s.tag*24+v.s.um-v.min/60, i=Math.floor(b/24), u=b-i*24, tag=i<0?'Jetzt':hlTag(i);
     kopf=an?`Heizt voraussichtlich ${b<=bJetzt()?'gleich':tag.toLowerCase()+' ab '+bUhr(u)+' Uhr'} vor`:`Müsste ${b<=bJetzt()?'jetzt':tag.toLowerCase()+' um '+bUhr(u)+' Uhr'} anfangen`;
     balken=bTag(i===v.s.tag?[[u,v.s.um]]:[[0,v.s.um]],'heiz',v.s.tag===0);
-  }else if(v?.warm) kopf='Muss nicht vorheizen, der Raum bleibt warm genug';
+  }else if(v?.warm) kopf='Kein Vorheizen nötig, der Raum kühlt kaum aus';
   else kopf=v?'Vorhersage folgt':'Kein Heizplan mit einem Aufheizen gefunden';
   if(v?.s) fakt.push(['ti-target',`${hlTag(v.s.tag)} ${bUhr(v.s.um)} Uhr soll es ${bGrad(v.s.auf)} warm sein${v.lang?'. Das dauert länger als 4 Stunden, mehr würde AutoDash nicht vorheizen':''}`]);
   if(zul) fakt.push(['ti-checkbox',`Zuletzt um ${uhr(zul[0])} Uhr ${bGrad(+zul[2])} erreicht, Ziel ${bGrad(+zul[1])}. Vorgeheizt ab ${uhr(zul[0]-zul[3]*60)} Uhr`]);
@@ -325,12 +326,12 @@ function hlWirkung(n){
   else if(s.art==='lernt'){ k=`Lernt noch, ${s.w.n} von ${HL_BRAUCHT} Messungen`; t='Danach heizt AutoDash hier von selbst rechtzeitig vor'; b=`<div class="hw-schritte" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<s.w.n?'da':''}"></i>`).join('')}</div>`; }
   else if(s.art==='laeuft'){ k=`Heizt vor seit ${s.von} Uhr`; t=isNaN(s.ist)?'':`Jetzt ${bGrad(s.ist)}, um ${s.um} Uhr sollen es ${bGrad(s.ziel)} sein`; b=hlBalken(s); }
   else if(s.art==='plant'){ k=s.in<=0?'Heizt gleich vor':`Heizt ${s.tag}ab etwa ${s.von} Uhr vor`; b=hlBalken(s); }
-  else if(s.art==='warm'){ k='Muss nicht vorheizen'; t=`Der Raum bleibt bis ${s.tag}${s.um} Uhr warm genug`; }
+  else if(s.art==='warm'){ k=`Kein Vorheizen für ${s.tag}${s.um} Uhr nötig`; t='Der Raum kühlt bis dahin kaum aus. Das Ventil heizt weiter normal nach Plan'; }
   else { k='Vorheizen'; t=s.text; }
   return `<button class="hw" onclick="goScreen('heizungslernen')"><span class="hw-k">${bIcon(s.art==='laeuft'?'ti-flame':'ti-school')}<span><b>${k}</b>${t?`<small>${t}</small>`:''}</span>${bIcon('ti-chevron-right')}</span>${b}${z?`<span class="hw-k hw-l">${bIcon(z.gut?'ti-check':'ti-alert-triangle')}<span><small>${z.gut?'Zuletzt pünktlich':'Zuletzt nicht ganz geschafft'}: um ${hlZeit(z.um)} Uhr ${bGrad(z.ist)}, Ziel ${bGrad(z.ziel)}. Vorgeheizt ${hlDauer(z.min)}</small></span></span>`:''}</button>`;
 }
-FHEM.on('heizung.wirkung',n=>hlWirkung(n)||undefined);
-FHEM.on('heizung.vorschau',n=>{ const s=hlStand(n); return s?.art==='plant'&&s.in<12?(s.in<=0?'Heizt gleich vor':`Heizt ab etwa ${s.von} Uhr vor`):undefined; });
+FHEM.on('geraet.karte',(n,typ)=>typ==='thermostat'?hlWirkung(n):'');
+FHEM.on('geraet.zeile',(n,typ)=>{ const s=typ==='thermostat'&&hlStand(n); return s?.art==='plant'&&s.in<12?(s.in<=0?'Heizt gleich vor':`Heizt ab etwa ${s.von} Uhr vor`):undefined; });
 const hwStil=document.createElement('style'); hwStil.textContent='.hw{display:grid;gap:12px;width:100%;margin-top:14px;padding:14px;border:0;border-radius:18px;background:var(--leise);color:var(--t1);font:inherit;text-align:left;cursor:pointer}.hw-k{display:flex;align-items:center;gap:10px}.hw-k>span{flex:1;min-width:0}.hw-k>i{flex:none;font-size:20px;color:var(--t2)}.hw-k b{display:block;font-size:15px}.hw small{color:var(--t2);font-size:13.5px;line-height:1.35}.hw-l{align-items:flex-start}.hw-b{display:grid;gap:8px}.hw-z{display:grid;grid-template-columns:38px 1fr 62px;align-items:center;gap:10px}.hw-z>:last-child{text-align:right;font-size:14px;font-weight:600}.hw-kopf{margin-bottom:-6px}.hw-kopf>:last-child{font-weight:400}.hw-bahn{position:relative;height:12px;border-radius:6px;background:var(--leise)}.hw-bahn::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--t2)}.hw-bahn i{position:absolute;top:0;bottom:0;width:50%;border-radius:6px;background:var(--heiz)}.hw-bahn i.ohne{background:var(--t3);opacity:.55}.hw-bahn u{position:absolute;z-index:1;top:-3px;width:18px;height:18px;margin-left:-9px;border-radius:50%;box-sizing:border-box;background:var(--s);border:4px solid var(--t1)}.hw-schritte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hw-schritte i{height:8px;border-radius:4px;background:var(--leise)}.hw-schritte i.da{background:var(--heiz)}'; document.head.appendChild(hwStil);
 setInterval(()=>{ if(document.hidden||HLS.laeuft||!geraetZu(HL)||!['dash','verwaltung'].includes(S.screen)) return; gaNachladen([HL]).catch(()=>{}); },60000);
 // Neuen Ablauf nach einem Update selbst nach FHEM bringen

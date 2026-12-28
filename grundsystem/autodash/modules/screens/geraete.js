@@ -208,9 +208,9 @@ async function gaIgnorieren(){
 const gaAbgelehnt=()=>{ try{ return JSON.parse(localStorage.getItem('autodash_abgelehnt')||'[]'); }catch{ return []; } };
 async function gaAngebote(neu){
   try{
-    const k=await quKatalog(neu), l=k?k.module:await quBeilage();
+    const k=await quKatalog(neu), l=k?k.module:await quBeilage(), nr=Math.max(FHEM.grundsystem,+(quNeuesGrundsystem(k)?.version.slice(1)||0)); // ein neues Grundsystem kommt im selben Schritt mit
     const da=await readFunktionen(), typen=new Set(S.allDevices.filter(d=>S.selectedIds.has(d.Internals?.NAME)).map(d=>detectNaturalType(d).type));
-    return l.map(a=>{ const f=da.find(x=>x.id===a.id); return {...a,da:!!f,neuer:!!f&&Number(a.version)>Number(f.version),passt:!a.geraete.length||a.geraete.some(t=>typen.has(t)),zuNeu:Number(a.braucht)>FHEM.grundsystem}; });
+    return l.map(a=>{ const f=da.find(x=>x.id===a.id); return {...a,da:!!f,neuer:!!f&&Number(a.version)>Number(f.version),passt:!a.geraete.length||a.geraete.some(t=>typen.has(t)),zuNeu:Number(a.braucht)>nr,mitGrund:Number(a.braucht)>FHEM.grundsystem}; });
   }catch(e){ console.warn('Angebote:',e); return []; }
 }
 async function gaInstallieren(id){

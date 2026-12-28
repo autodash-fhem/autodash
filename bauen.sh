@@ -45,7 +45,7 @@ l=[]
 for p in sorted(glob.glob('funktionen/*/paket.json')):
     j=json.load(open(p))
     if j.get('ruht'): continue
-    l.append({k:j[k] for k in('id','titel','version','geraete')}|{'text':j.get('text') or j['hinweise'][0],'datei':f"funktion-{j['id']}-{j['version']}.zip"})
+    l.append({k:j[k] for k in('id','titel','version','geraete')}|{'text':j.get('text') or j['hinweise'][0],'neu':j['hinweise'][0],'datei':f"funktion-{j['id']}-{j['version']}.zip"})
 json.dump(l,open(os.path.join(sys.argv[1],'index.json'),'w'),ensure_ascii=False,indent=1)
 P
 # Quelle der Module: auf GitHub der Zweig "pakete" des eigenen Repos, sonst AUTODASH_QUELLE.
@@ -63,7 +63,7 @@ k={'format':1,'grundsystem':{'version':sys.argv[1],'titel':g['titel'],'hinweise'
 for p in sorted(glob.glob('funktionen/*/paket.json')):
     j=json.load(open(p))
     if j.get('ruht'): continue
-    k['module'].append({**{x:j[x] for x in('id','titel','version','geraete','braucht')},'brauchtModule':j.get('brauchtModule',[]),'text':j.get('text') or j['hinweise'][0],**z(f"funktion-{j['id']}-{j['version']}.zip")})
+    k['module'].append({**{x:j[x] for x in('id','titel','version','geraete','braucht')},'brauchtModule':j.get('brauchtModule',[]),'text':j.get('text') or j['hinweise'][0],'neu':j['hinweise'][0],**z(f"funktion-{j['id']}-{j['version']}.zip")})
 ids={m['id'] for m in k['module']}
 for m in k['module']: assert set(m['brauchtModule'])<=ids,(m['id'],m['brauchtModule'])
 for x in [k['grundsystem'],*k['module']]: shutil.copy('dist/'+x['datei'],'dist/pakete/')

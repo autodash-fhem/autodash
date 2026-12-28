@@ -7,7 +7,7 @@ function escapeHtml(s){
 // index.html (core.js- und style.css-Referenz) halten! Nur BUILD_VERSION
 // hier zu ändern reicht NICHT aus, um core.js selbst cache-sicher neu zu
 // laden — das erledigen ausschließlich die Parameter in index.html.
-const BUILD_VERSION='2026-12-27-grundsystem-v107';
+const BUILD_VERSION='2026-12-27-grundsystem-v108';
 
 // ── Modul-Registry ───────────────────────────────────────
 // Geräteklassen, Screens, Themes und Iconpacks tragen sich hier ein,
@@ -73,6 +73,12 @@ FHEM.run = (name,...args)=>{
     try{ const r=fn(...args); if(r!==undefined) return r; }catch(e){ console.warn('Funktion an '+name+':',e); }
   }
 };
+// Plätze, an denen jede Funktion etwas beitragen kann; alle Beiträge erscheinen nacheinander.
+// Das Grundsystem weiß dabei nicht, worum es geht. Neue Funktionen kommen deshalb ohne neues Grundsystem aus.
+//   geraet.karte  (name,typ,gerät) → HTML unten in der Bedienkarte eines Geräts
+//   geraet.seite  (name,typ,gerät) → HTML als eigene Karte darunter
+//   geraet.zeile  (name,typ)       → kurzer Text in Listen
+FHEM.alle = (name,...args)=>(_anknuepfer[name]||[]).map(fn=>{ try{ return fn(...args); }catch(e){ console.warn('Funktion an '+name+':',e); } }).filter(Boolean);
 // Optionale Handgriffe {einschalten, ausschalten, entfernen}, die der Updater ausführt
 FHEM.funktionen = {};
 FHEM.registerFunktion = (id,def)=>{ FHEM.funktionen[id]=def; };
