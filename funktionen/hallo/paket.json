@@ -1,0 +1,20 @@
+{
+ "art": "funktion",
+ "id": "hallo",
+ "version": "1",
+ "braucht": 112,
+ "titel": "Hallo Welt",
+ "gruppe": "Information",
+ "text": "Ein kleines Beispiel für eigene Module",
+ "icon": "ti-puzzle",
+ "farbe": "sensor",
+ "seite": "hallo",
+ "kann": [
+  "Zeigt eine eigene Seite",
+  "Liest Geräte aus FHEM"
+ ],
+ "hinweise": [
+  "Erste Fassung"
+ ],
+ "geraete": []
+}

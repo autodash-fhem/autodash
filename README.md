@@ -47,6 +47,10 @@ Das Grundsystem kennt kein einzelnes Modul. Module melden sich an festen Plätze
 
 Angaben in `paket.json`: `braucht` (kleinste passende Version des Grundsystems), `gruppe`, `icon`, `farbe`, `text`, `kann` und `seite` (so erscheint es auf der Seite „Module“), `brauchtModule`, `geraete` (Vorschlag nur bei passenden Geräten), `bereich` und `suche` (Suchwörter im Geräte-Assistenten), `noetig` (wann der Store es empfiehlt und warum), `nurAufWunsch` (wird nicht von selbst vorgeschlagen), `bisher` (steckte früher im Grundsystem und wird bei bestehenden Installationen einmal nachgeladen, siehe `functions/umstieg.js`).
 
+### Eigenes Modul
+
+`funktionen/hallo/` ist das kleinste vollständige Beispiel: eine Beschreibung (`paket.json`) und ein Programm (`funktion/hallo.js`) mit eigener Seite und Eintrag unter „Mehr“. Zum Ausprobieren beides in eine ZIP-Datei packen und unter „Updates“, „Aus einer Datei einspielen“ laden.
+
 ### Veröffentlichen
 
 Eine neue Modulfassung braucht nur eine höhere `version` in `paket.json` und einen Push auf `main`: Nach der Prüfung steht sie im Katalog. Ein neues Grundsystem erscheint erst mit einem Release. Module, die schon das neue Grundsystem brauchen, warten bis dahin.
