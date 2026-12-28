@@ -32,6 +32,7 @@ Daran messen wir jede neue Funktion:
 | Einheitliches Erscheinungsbild (Material 3) und Einrichtung mit bestehenden Werten | v76 |
 | Sonnenschutz komplett in AutoDash einrichten, ohne feste Gerätenamen | v102 |
 | Module und neue Versionen direkt aus dem Internet | v104 |
+| Vorausschauend heizen und Heizen nach Tagesablauf | v106 |
 | Grundsystem auf das Nötige verkleinern, der Rest als zuschaltbare Module | geplant |
 | Zugang nur zum Bedienen oder Ansehen | offen |
 | Passwort im Heimnetz ändern | offen |

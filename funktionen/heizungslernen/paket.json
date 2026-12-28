@@ -1,14 +1,14 @@
 {
  "art": "funktion",
  "id": "heizungslernen",
- "version": "1",
- "braucht": 71,
+ "version": "2",
+ "braucht": 106,
  "titel": "Heizung lernen",
- "text": "Misst, wie schnell Räume warm werden, und sagt voraus, wann das Heizen beginnen müsste",
+ "text": "Lernt, wie schnell Räume warm werden, und heizt rechtzeitig vor",
  "hinweise": [
-  "Misst, wie schnell deine Räume warm werden, und sagt voraus, wann das Heizen beginnen müsste",
-  "Schaut nur zu und schaltet nichts",
-  "Nach dem Einspielen unter Automatik, Heizung lernen starten"
+  "Heizt jetzt selbst vor: Sobald ein Raum drei Messungen hat, ist er zur Schaltzeit im Heizplan warm",
+  "Je Raum abschaltbar, höchstens vier Stunden im Voraus. Ventile auf „Von Hand“ bleiben unberührt",
+  "Wer nur messen will, schaltet „Vorausschauend heizen“ auf der Seite aus"
  ],
  "geraete": [
   "thermostat"

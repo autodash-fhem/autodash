@@ -63,7 +63,7 @@ function gpWarteschlange(){
 // Hält sich ein MAX-Ventil an den Plan p (weekprofile-Format, ohne p: der Plan im Ventil)?
 // Das Ventil meldet seinen eigenen Plan erst, wenn die Übertragung angekommen ist.
 function gpAbweichung(n,p,neuSenden){
-  const ab=FHEM.run('heizung.abgesenkt',n); if(ab) return '';
+  if(FHEM.run('heizung.abgesenkt',n)||FHEM.run('heizung.vorheizen',n)) return '';
   const d=gvDev(n); if(d?.Internals?.TYPE!=='MAX') return '';
   const tag=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()], j=bJetzt(), jetzt=l=>l.filter(x=>x[0]<=j).pop()?.[1], ventil=jetzt(maxPlan(d,tag));
   const plan=p?jetzt((p[tag]?.time||[]).map((t,i)=>[i?bStd(p[tag].time[i-1]):0,parseFloat(p[tag].temp[i])])):ventil, w=thermoWerte(n), st=S.deviceStates[n]||{};
@@ -78,7 +78,8 @@ function gpAbweichung(n,p,neuSenden){
 }
 // Hinweis, wenn der Raum wegen Abwesenheit kühler ist (liefert die Funktion Heizabsenkung)
 function gpAbgesenkt(n,typ){
-  const a=typ==='thermostat'&&FHEM.run('heizung.abgesenkt',n);
+  const a=typ==='thermostat'&&FHEM.run('heizung.abgesenkt',n), v=!a&&typ==='thermostat'&&FHEM.run('heizung.vorheizen',n);
+  if(v) return `<button class="b-breit gp-absenk" onclick="${v.js}">${bFleck('ti-flame','heiz')}<span><b>Heizt vor</b><small>${escapeHtml(v.text)}</small></span>${bIcon('ti-chevron-right')}</button>`;
   return a?`<button class="b-breit gp-absenk" onclick="${a.js}">${bFleck('ti-temperature-minus','heiz')}<span><b>Gerade abgesenkt</b><small>${escapeHtml(a.text)}</small></span>${bIcon('ti-chevron-right')}</button>`:'';
 }
 function gpHeizung(n){

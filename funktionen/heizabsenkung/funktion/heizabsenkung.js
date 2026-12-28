@@ -5,14 +5,16 @@
 //          Attribute: raeume  "Gerät~Art~Personen~Zeitplan~Minuten …"  Art m=MAX, v=virtuell (SOLL), h=anderes
 //                             Personen mit Komma oder "-" für alle, Zeitplan = WeekdayTimer oder "-"
 //                     temp (so weit absenken), aufheizen (Minuten bis wieder warm), messen 0/1, aus 1
+//                     rueckkehr  "Mo–Fr,Sa,So" Uhrzeit, zu der es spätestens wieder warm ist, oder "-"
 //          Readings:  s_<Gerät>  "Phase|Ziel|seit|Versuche|vorher|Plan beim Verstellen|Art|Zeitplan"
+//                     weg     Räume, deren Personen lange genug fort sind,  bald  Räume, die für die Rückkehr heizen
 //                     grund   warum gerade nirgends abgesenkt wird, hinweis  Geräte ohne Antwort
 //        n.Heizabsenkung  der Takt
 //
 // Phasen: gesendet → ab (bestätigt) → zurueck → leer.  "hand": während der Abwesenheit verstellt, das
 // gilt bis zur nächsten Schaltzeit. MAX-Ventile halten die Absenkung im Handbetrieb ohne weiteren Funk
 // und bekommen zum Schluss "auto" mit der Temperatur, die laut Plan gerade gilt.
-const HA='Heizabsenkung', HA_VERSION='1', HX=escapeHtml;
+const HA='Heizabsenkung', HA_VERSION='2', HX=escapeHtml;
 const HA_TAKT=String.raw`{
 my $n="Heizabsenkung";my $h=$defs{$n};
 if($h){
@@ -58,7 +60,8 @@ return CommandSet(undef,"$g ".(ReadingsVal($g,"desired-temp","") ne ""?"desired-
 my %r=map{my @f=split(/~/,$_);$f[0]=>[@f[1..4]]} split(/ /,AttrVal($n,"raeume",""));
 my %da=map{$_=>1} keys %r;
 foreach my $k (map{/^s_(.+)$/?$1:()} keys %{$h->{READINGS}}){next if($r{$k});my @f=split(/\|/,ReadingsVal($n,"s_$k",""));$r{$k}=[$f[6]//"m","-",$f[7]//"-",0];}
-my $unten=AttrVal($n,"temp",17);my $auf=AttrVal($n,"aufheizen",120);my $anzahl=0;my $sichern=0;my @hin;
+my $unten=AttrVal($n,"temp",17);my $auf=AttrVal($n,"aufheizen",120);my $anzahl=0;my $sichern=0;my @hin;my @weg;my @bald;
+my $rk=(split(/,/,AttrVal($n,"rueckkehr","-,-,-")))[$l[6]==0?2:$l[6]==6?1:0]//"-";$rk=$rk=~/^(\d+):(\d+)$/?$1*60+$2:undef;
 foreach my $g (sort keys %r){
 my($art,$wer,$w,$warte)=@{$r{$g}};$w//="-";$warte//=60;
 if(!$defs{$g}){delete $h->{READINGS}{"s_$g"};next;}
@@ -82,6 +85,14 @@ my $d=0.2+($auf-$m->[0])/$m->[1];$d=0 if($d<0);
 my $x=POSIX::ceil((($pmax//$b)-$d)*2-0.01)/2;$z=$x if($x>$z);
 }
 my $ab=($seit&&$weg>=$warte&&$b-$z>=0.5)?1:0;
+if($seit&&$weg>=$warte){
+my $T=$zahl->(ReadingsVal($g,$art eq "v"?"IST":"temperature",ReadingsVal($g,"measured-temp","")));
+my $m=$mess->($g);my $dT=defined($T)?($pmax//$b)-$T-0.4:1;$dT=0 if($dT<0);
+my $vorl=$m?$m->[0]+$m->[1]*$dT:$auf;$vorl=240 if($vorl>240);$vorl=30 if($vorl<30);
+my $min=$l[2]*60+$l[1];
+if(defined($rk)&&$weg<1440&&$min>=$rk-$vorl&&$min<$rk+120){push(@bald,$g) if($ab||$ph ne "");$ab=0;}
+else{push(@weg,$g);}
+}
 my $neu="";
 if($ab){
 if($ph eq ""){$neu="gesendet" if(!$hand&&$soll>$z);$vor=$soll if($neu);}
@@ -118,6 +129,8 @@ readingsBeginUpdate($h);
 readingsBulkUpdateIfChanged($h,"state",$anzahl);
 readingsBulkUpdateIfChanged($h,"grund",$grund||($verreist?"verreist":""));
 readingsBulkUpdateIfChanged($h,"hinweis",join(" ",@hin));
+readingsBulkUpdateIfChanged($h,"weg",join(" ",@weg));
+readingsBulkUpdateIfChanged($h,"bald",join(" ",@bald));
 readingsEndUpdate($h,1);
 WriteStatefile() if($sichern);
 }
@@ -150,7 +163,7 @@ async function haLauf(fn){ if(HAS.laden) return; HAS.laden=true; HAS.fehler=''; 
 async function haAnlegen(){
   const neu=!await gvDa(HA);
   if(neu) await gaOk(`define ${HA} dummy`);
-  await gaOk(`attr ${HA} userattr raeume temp aufheizen messen aus heizabsenkungVersion`);
+  await gaOk(`attr ${HA} userattr raeume temp aufheizen messen aus rueckkehr heizabsenkungVersion`);
   if(neu){ await gaOk(`attr ${HA} alias Heizung bei Abwesenheit`); await gaOk(`attr ${HA} room System`); await gaOk(`attr ${HA} temp 17`); await gaOk(`attr ${HA} aufheizen 120`); await gvTu('CommandAttr',`${HA} raeume ${haText(haAlle().map(r=>({...r,wer:haVorschlag(r.g)})))}`); }
   await gvTu('CommandDefMod',`n.${HA} at +*00:01:00 ${HA_TAKT.replace(/\n/g,'')}`);
   await gaOk(`attr n.${HA} room System`); await gaOk(`attr ${HA} heizabsenkungVersion ${HA_VERSION}`); await haLaden();
@@ -161,6 +174,9 @@ const haMit=(g,an)=>haLauf(async()=>{ let l=haRaeume(); if(an){ if(!l.some(x=>x.
 const haWer=(g,p,an)=>haAendern(g,r=>{ r.wer=p?an?[...new Set([...r.wer,p])]:r.wer.filter(x=>x!==p):[]; });
 const haWarten=(g,m)=>haAendern(g,r=>{ r.warten=+m; });
 const haWert=(k,v)=>haLauf(async()=>{ await haSetzen(k,v); await haTakt(); });
+// Uhrzeit, zu der es spätestens wieder warm ist: Montag bis Freitag, Samstag, Sonntag
+const haRueck=()=>{ const l=haAttr('rueckkehr').split(','); return [0,1,2].map(i=>/^\d\d:\d\d$/.test(l[i]||'')?l[i]:''); };
+const haRueckSetzen=(i,v)=>{ const l=haRueck(); l[i]=v; return haWert('rueckkehr',l.some(Boolean)?l.map(x=>x||'-').join(','):''); };
 const haAn=an=>haWert('aus',an?'':'1');
 
 // ── Zustand ──────────────────────────────────────────────
@@ -182,6 +198,7 @@ function haZeile(r){
   const s=haStand(r.g), nach=haNach(r);
   if(s?.ph==='ab') return `Abgesenkt auf ${haGrad(s.ziel)} seit ${haUhr(s.zeit)}`;
   if(s?.ph==='gesendet') return `Wird auf ${haGrad(s.ziel)} abgesenkt`;
+  if(haLes('bald').split(' ').includes(r.g)) return 'Heizt für eure Rückkehr';
   if(s?.ph==='zurueck') return 'Heizt gleich wieder nach Plan';
   if(s?.ph==='hand') return 'Von Hand verstellt, gilt bis zur nächsten Schaltzeit';
   if(haVonHand(r)) return 'Steht auf „Von Hand“, wird nicht abgesenkt';
@@ -223,11 +240,13 @@ function renderHeizabsenkung(){
       ${bUeber('Wie weit absenken?')}<div class="b-karte">${sonnenschutzSlider('ha-temp','Auf',temp,haGrad(temp),12,20,.5,"haWert('temp',this.value)","$('ha-temp').textContent=this.value.replace('.',',')+'°'")}</div>
       <div class="b-karte b-zwei"><span><b>Messwerte beachten</b><small>${!haDev('Heizungslernen')?'Dafür muss „Heizung lernen“ laufen':fertig?`Für ${fertig} von ${R.length} Räumen gibt es schon genug`:'Noch nicht genug Messungen, bis dahin gilt die feste Temperatur'}</small></span>${bSchalter(messen,'Messwerte beachten',"haWert('messen',this.checked?'':'0')")}</div>
       ${messen?`${haDev('Heizungslernen')||!window.renderHeizungslernen?'':`<button class="back-btn" onclick="goScreen('heizungslernen')">Heizung lernen starten</button>`}${bUeber('Nach der Rückkehr wieder warm in')}${bSeg([['60','1 Std.','',"haWert('aufheizen',60)"],['120','2 Std.','',"haWert('aufheizen',120)"],['180','3 Std.','',"haWert('aufheizen',180)"],['240','4 Std.','',"haWert('aufheizen',240)"]],haAttr('aufheizen')||'120','heiz')}<p class="ga-text">Träge Räume senkt AutoDash weniger ab, damit das zu schaffen ist. Es zählt nur für Räume mit Messwerten.</p>`:''}
+      ${bUeber('Spätestens wieder warm um')}<div class="b-karte b-liste">${['Montag bis Freitag','Samstag','Sonntag'].map((t,i)=>`<div class="b-zeile"><span class="b-haupt"><span><b>${t}</b></span></span><input type="time" class="ha-uhr" aria-label="${t} spätestens wieder warm" value="${haRueck()[i]}" onchange="haRueckSetzen(${i},this.value)"></div>`).join('')}</div>
+      <p class="ga-text">Dann heizt AutoDash rechtzeitig, auch wenn noch niemand da ist. Kommt zwei Stunden lang niemand, wird wieder abgesenkt. Ohne Uhrzeit beginnt das Heizen erst, wenn jemand heimkommt.</p>
       <p class="ga-text">Verstellst du einen Raum, während niemand da ist, gilt das bis zur nächsten Schaltzeit. „Verreist“ im Ferienplaner geht vor.</p>`;
   }
   app.innerHTML=bKopf('Heizung bei Abwesenheit','',{zurueck:"goScreen('automatik')"})+`<div class="b-seite">${meld}${h}</div>`;
 }
-const haStil=document.createElement('style'); haStil.textContent='.ha-ein{display:flex;flex-direction:column;gap:12px}.ha-ein p{display:flex;gap:10px;margin:0;font-size:15px;line-height:1.4}.ha-ein p i{flex:none;font-size:20px;line-height:21px}.ha-zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ha-zwei>button{width:100%;height:48px}'; document.head.appendChild(haStil);
+const haStil=document.createElement('style'); haStil.textContent='.ha-uhr{height:44px;min-width:112px;padding:0 10px;border:0;border-radius:12px;background:var(--leise);color:var(--t1);font:inherit}.ha-ein{display:flex;flex-direction:column;gap:12px}.ha-ein p{display:flex;gap:10px;margin:0;font-size:15px;line-height:1.4}.ha-ein p i{flex:none;font-size:20px;line-height:21px}.ha-zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ha-zwei>button{width:100%;height:48px}'; document.head.appendChild(haStil);
 FHEM.registerScreen({id:'heizabsenkung',render:renderHeizabsenkung,
   menu:{where:'automatik',reihe:26,farbe:'heiz',icon:'ti-temperature-minus',label:'Heizung bei Abwesenheit',sub:'Räume absenken, wenn niemand da ist',stand:()=>{ if(!haDa()) return ''; const n=haRaeume().filter(r=>/^(ab|gesendet)$/.test(haStand(r.g)?.ph||'')).length; return haAttr('aus')==='1'?'Aus':n?`${n} ${n===1?'Raum':'Räume'} abgesenkt`:'An'; }}});
 
@@ -243,7 +262,7 @@ FHEM.on('heizung.abgesenkt',n=>{
   const r=haDa()&&haRaeume().find(x=>x.g===n), s=r&&haStand(n); if(!s||!/^(ab|gesendet|zurueck)$/.test(s.ph)) return;
   const wer=haNach(r); return {ziel:s.ziel,text:s.ph==='zurueck'?'Es ist wieder jemand da. Der Heizplan gilt, sobald das Ventil geantwortet hat.':`${s.ph==='ab'?'Abgesenkt':'Wird abgesenkt'} auf ${haGrad(s.ziel)}, weil ${wer?`${wer} weg ${r.wer.length>1?'sind':'ist'}`:'niemand zuhause ist'}.`,js:`HAS.raum='${n}';goScreen('heizabsenkung');scrollTo(0,0)`};
 });
-Object.assign(window,{HAS,haEinschalten,haAendern,haMit,haWer,haWarten,haWert,haAn,haVorschlag,haMessung,haRaeume,haLaden,haTakt,haStand});
+Object.assign(window,{HAS,haEinschalten,haAendern,haMit,haWer,haWarten,haWert,haAn,haRueckSetzen,haAlle,haVorschlag,haMessung,haRaeume,haLaden,haTakt,haStand});
 window.renderHeizabsenkung=renderHeizabsenkung;
 // Solange Heizung oder ein Gerät zu sehen ist, den Stand frisch halten
 setInterval(()=>{ if(document.hidden||HAS.laden||!haDa()||!['dash','verwaltung'].includes(S.screen)) return; gaNachladen([HA]).catch(()=>{}); },30000);
