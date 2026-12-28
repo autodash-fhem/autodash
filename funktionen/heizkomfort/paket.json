@@ -4,6 +4,7 @@
  "version": "2",
  "braucht": 79,
  "titel": "Komfort-Knopf",
+ "gruppe": "Heizung",
  "text": "Ein Tipp heizt den Raum eine Stunde länger auf deine Komfort-Temperatur",
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",

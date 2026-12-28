@@ -45,7 +45,7 @@ Das Grundsystem kennt kein einzelnes Modul. Module melden sich an festen Plätze
 | `FHEM.on('fest', name => …)`, `FHEM.on('attribute', …)` | Namen, die sich nicht ändern dürfen, und Attribute, in denen Geräte stehen |
 | `GA.wege.<id>` | ein Weg, neue Geräte anzulernen |
 
-Angaben in `paket.json`: `braucht` (kleinste passende Version des Grundsystems), `brauchtModule`, `geraete` (Vorschlag nur bei passenden Geräten), `bereich` und `suche` (Suchwörter im Geräte-Assistenten), `nurAufWunsch` (wird nicht von selbst vorgeschlagen), `bisher` (steckte früher im Grundsystem und wird bei bestehenden Installationen einmal nachgeladen, siehe `functions/umstieg.js`).
+Angaben in `paket.json`: `braucht` (kleinste passende Version des Grundsystems), `gruppe` (Art, nach der die Listen sortieren), `brauchtModule`, `geraete` (Vorschlag nur bei passenden Geräten), `bereich` und `suche` (Suchwörter im Geräte-Assistenten), `nurAufWunsch` (wird nicht von selbst vorgeschlagen), `bisher` (steckte früher im Grundsystem und wird bei bestehenden Installationen einmal nachgeladen, siehe `functions/umstieg.js`).
 
 ## Von unterwegs nutzen
 

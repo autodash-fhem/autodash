@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "WLAN-Geräte",
+ "gruppe": "Geräte verbinden",
  "text": "Shelly, Tasmota, Zigbee2MQTT und Bluetooth-Sensoren verbinden",
  "hinweise": [
   "Shelly über seine Adresse oder MQTT, Tasmota, Zigbee2MQTT und Bluetooth-Sensoren verbinden",

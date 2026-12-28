@@ -4,6 +4,7 @@
  "version": "2",
  "braucht": 58,
  "titel": "Schneefall",
+ "gruppe": "Automatik",
  "hinweise": [
   "Lässt es auf der Startseite schneien",
   "Legt in FHEM ein Testgerät an, das beim Entfernen wieder verschwindet"

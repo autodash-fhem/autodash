@@ -7,6 +7,7 @@
   "anwesenheit"
  ],
  "titel": "Heizung bei Abwesenheit",
+ "gruppe": "Heizung",
  "text": "Senkt Räume ab, solange niemand da ist, und heizt zur Rückkehr wieder",
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",

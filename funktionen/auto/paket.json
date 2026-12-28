@@ -4,6 +4,7 @@
  "version": "2",
  "braucht": 90,
  "titel": "Auto",
+ "gruppe": "Geräte verbinden",
  "hinweise": [
   "Zeigt, wo dein MG steht, dazu Ladestand, Reichweite und ob er abgeschlossen ist",
   "Einrichten direkt in AutoDash, ohne Befehl auf dem Server",

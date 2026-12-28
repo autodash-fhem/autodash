@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "Zeitpläne",
+ "gruppe": "Automatik",
  "text": "Heizung und Rollläden nach Uhrzeit, Wochenplan und Sonne",
  "hinweise": [
   "Wochenpläne für Heizung und Rollläden ansehen, ändern und kopieren",

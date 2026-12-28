@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "Funkgeräte",
+ "gruppe": "Geräte verbinden",
  "text": "HomeMatic, MAX!, EnOcean, Z-Wave, Somfy und Funksteckdosen anlernen",
  "hinweise": [
   "Funkgeräte Schritt für Schritt anlernen, Zustand der Funksticks sehen",

@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "Umzug",
+ "gruppe": "System",
  "text": "Zieht FHEM samt AutoDash auf einen anderen Server um",
  "hinweise": [
   "FHEM auf einen anderen Server umziehen, geprüft und mit Rückweg",

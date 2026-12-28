@@ -4,6 +4,7 @@
  "version": "7",
  "braucht": 109,
  "titel": "Ferienplaner",
+ "gruppe": "Automatik",
  "text": "Wechselt Heiz- und Rollladenpläne in den Schulferien, an Feiertagen und im Urlaub",
  "hinweise": [
   "Arbeitet mit dem neuen Modul „Zeitpläne“ zusammen",

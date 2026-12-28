@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "Regeln",
+ "gruppe": "Automatik",
  "text": "Wenn etwas passiert, etwas anderes tun: Bewegung, Taster, Uhrzeit, Messwert",
  "hinweise": [
   "Regeln zusammenstellen und ändern, ohne FHEM-Befehle",

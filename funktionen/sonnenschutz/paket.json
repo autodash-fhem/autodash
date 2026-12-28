@@ -4,6 +4,7 @@
  "version": "2",
  "braucht": 109,
  "titel": "Sonnenschutz",
+ "gruppe": "Automatik",
  "text": "Fährt Rollläden bei Sonne und Hitze herunter und danach wieder hoch",
  "hinweise": [
   "Alles zum Sonnenschutz steckt jetzt in diesem Modul, das Grundsystem kommt ohne aus",

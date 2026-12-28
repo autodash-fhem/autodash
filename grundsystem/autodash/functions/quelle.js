@@ -53,4 +53,11 @@ async function quBeilage(){
 // Neuere Fassung des Grundsystems, sonst null
 const quNeuesGrundsystem=k=>k?.grundsystem&&+k.grundsystem.version.slice(1)>FHEM.grundsystem?k.grundsystem:null;
 const quGroesse=n=>!n?'':n<1e6?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
-Object.assign(window,{QU,quKatalog,quPaket,quBeilage,quNeuesGrundsystem,quGroesse});
+// Module nach Art ordnen: [[Art, [Modul, …]], …]. Die Art steht als "gruppe" in paket.json; hier steht nur die Reihenfolge
+const QU_ARTEN=['Heizung','Automatik','Geräte verbinden','Information','System'], QU_REST='Weitere';
+function quNachArt(l,art=m=>m.gruppe){
+  const o={}, nr=a=>a===QU_REST?99:QU_ARTEN.includes(a)?QU_ARTEN.indexOf(a):50;
+  l.forEach(m=>(o[art(m)||QU_REST]??=[]).push(m));
+  return Object.entries(o).sort(([a],[b])=>nr(a)-nr(b)||a.localeCompare(b,'de')).map(([a,x])=>[a,x.sort((p,q)=>(q.passt??1)-(p.passt??1)||p.titel.localeCompare(q.titel,'de'))]);
+}
+Object.assign(window,{quNachArt,QU,quKatalog,quPaket,quBeilage,quNeuesGrundsystem,quGroesse});

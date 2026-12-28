@@ -4,6 +4,7 @@
  "version": "6",
  "braucht": 77,
  "titel": "Wetter",
+ "gruppe": "Information",
  "text": "Vorhersage und Warnungen für deinen Ort",
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",

@@ -40,7 +40,7 @@ for f in funktionen/*/; do
 done
 python3 - $G/autodash/angebote <<'P'
 import glob,json,os,sys
-EXTRA=('brauchtModule','bisher','bereich','suche','nurAufWunsch')
+EXTRA=('gruppe','brauchtModule','bisher','bereich','suche','nurAufWunsch')
 l=[]
 for p in sorted(glob.glob('funktionen/*/paket.json')):
     j=json.load(open(p))
@@ -57,7 +57,7 @@ echo "{\"basis\":\"$Q\"}" > $G/autodash/quelle.json
 # Katalog mit allem, was sich laden lässt
 python3 - "$V" <<'P'
 import glob,json,os,shutil,sys
-EXTRA=('bisher','bereich','suche','nurAufWunsch')
+EXTRA=('gruppe','bisher','bereich','suche','nurAufWunsch')
 z=lambda d:{'datei':d,'groesse':os.path.getsize('dist/'+d)}
 g=json.load(open('grundsystem/paket.json')); os.makedirs('dist/pakete')
 k={'format':1,'grundsystem':{'version':sys.argv[1],'titel':g['titel'],'hinweise':g['hinweise'][:8],**z(f'grundsystem-{sys.argv[1]}.zip')},'module':[]}

@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "Werkzeugkasten",
+ "gruppe": "System",
  "text": "Für Fortgeschrittene: Protokolle, fhem.cfg, Serverdaten, FHEM-Befehle",
  "hinweise": [
   "Protokolle, fhem.cfg, Serverdaten, Mail und FHEM-Befehle an einem Ort",

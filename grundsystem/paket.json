@@ -1,14 +1,12 @@
 {
  "art": "grundsystem",
- "version": "v109",
- "titel": "Grundsystem v109",
+ "version": "v110",
+ "titel": "Grundsystem v110",
  "hinweise": [
+  "Module sind nach Art sortiert: Heizung, Automatik, Geräte verbinden, Information und System",
   "Grundsystem und Funktionen sind jetzt sauber getrennt: Zeitpläne, Regeln, Sonnenschutz, WLAN- und Funkgeräte, Benachrichtigungen, Zugriff von unterwegs, Werkzeugkasten und Umzug sind eigene Module",
   "Was du bisher benutzt, holt AutoDash nach dem Update einmal von selbst nach",
   "Neue Funktionen kommen künftig ohne neues Grundsystem",
-  "Module, die ein anderes noch braucht, lassen sich nicht versehentlich entfernen",
-  "Updates in einem Schritt: „Alle aktualisieren“ spielt Grundsystem und Module zusammen ein",
-  "Module können eigene Anzeigen ergänzen, ohne dass dafür ein neues Grundsystem nötig ist",
-  "Thermostate zeigen direkt auf ihrer Karte, was das lernende Heizen bewirkt"
+  "Module, die ein anderes noch braucht, lassen sich nicht versehentlich entfernen"
  ]
 }

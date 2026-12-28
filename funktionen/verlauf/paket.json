@@ -4,6 +4,7 @@
  "version": "4",
  "braucht": 81,
  "titel": "Verlauf",
+ "gruppe": "Information",
  "text": "Zeichnet Messwerte auf und zeigt sie als Kurven",
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",

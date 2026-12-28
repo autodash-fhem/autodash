@@ -4,6 +4,7 @@
  "version": "5",
  "braucht": 104,
  "titel": "Heizung lernen",
+ "gruppe": "Heizung",
  "text": "Lernt, wie schnell Räume warm werden, und heizt rechtzeitig vor",
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",

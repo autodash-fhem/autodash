@@ -4,6 +4,7 @@
  "version": "1",
  "braucht": 109,
  "titel": "Benachrichtigungen",
+ "gruppe": "Information",
  "text": "Schickt dir Hinweise aufs Handy",
  "hinweise": [
   "Nachrichten aufs Handy, wenn zu Hause etwas passiert",

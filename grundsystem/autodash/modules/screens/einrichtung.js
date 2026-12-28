@@ -191,10 +191,10 @@ function enAussehen(){
 // Module, die es gibt und die hier noch fehlen; ausgewählt wird gesammelt, geladen in einem Schritt
 function enModule(){
   if(!EN.module){ if(!EN.holt){ EN.holt=true; gaAngebote().then(l=>{ EN.module=l; EN.holt=false; if(S.screen==='einrichtung'&&EN.s==='extras') renderEinrichtung(); }); } return '<p class="ga-text">Die Liste der Module wird geladen …</p>'; }
-  const l=EN.module.filter(a=>!a.da&&!a.zuNeu&&!a.nurAufWunsch).sort((a,b)=>b.passt-a.passt), n=EN.modWahl.size;
+  const l=EN.module.filter(a=>!a.da&&!a.zuNeu&&!a.nurAufWunsch), n=EN.modWahl.size;
   if(!l.length) return EN.module.length?'':'<div class="info-box warn">Die Liste der Module ist gerade nicht erreichbar. Du findest sie später unter „Mehr, Updates“.</div>';
   return `${bUeber('Module dazuholen')}<p class="ga-text">Nimm nur, was du brauchst. Alles lässt sich später ergänzen oder wieder entfernen.</p>
-    <div class="b-karte b-liste">${l.map(a=>`<div class="b-zeile"><span class="b-haupt"><span><b>${E(a.titel)}</b><small style="white-space:normal">${E(a.text)}${a.passt?'':' (Du hast noch kein passendes Gerät.)'}</small></span></span>${bSchalter(EN.modWahl.has(a.id),E(a.titel),`enModul('${a.id}',this.checked)`)}</div>`).join('')}</div>
+    ${quNachArt(l).map(([t,x])=>`${bUeber(E(t))}<div class="b-karte b-liste">${x.map(a=>`<div class="b-zeile"><span class="b-haupt"><span><b>${E(a.titel)}</b><small style="white-space:normal">${E(a.text)}${a.passt?'':' (Du hast noch kein passendes Gerät.)'}</small></span></span>${bSchalter(EN.modWahl.has(a.id),E(a.titel),`enModul('${a.id}',this.checked)`)}</div>`).join('')}</div>`).join('')}
     <button class="btn-primary" id="en-mod" ${n?'':'disabled'} onclick="enModuleHolen()">${enModText()}</button>`;
 }
 const enModText=()=>EN.modWahl.size?`${viele(EN.modWahl.size,'Modul','Module')} laden`:'Noch nichts ausgewählt';

@@ -4,6 +4,7 @@
  "version": "4",
  "braucht": 92,
  "titel": "Kalender",
+ "gruppe": "Information",
  "text": "Zeigt und bearbeitet Termine aus Nextcloud und anderen Kalendern",
  "hinweise": [
   "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
