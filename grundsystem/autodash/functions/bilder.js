@@ -107,3 +107,16 @@ function raumArten(ids,L){
   if(W.length) out.push(z('ti-dots','grau',false,'Weitere Geräte'));
   return out.join('');
 }
+function sonnenschutzSlider(id,label,rawVal,displayText,min,max,step,onchange,oninput){
+  return `
+    <div style="margin-top:.85rem">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+        <span style="font-size:12.5px;color:var(--t2)">${label}</span>
+        <span style="font-size:12.5px;color:var(--t1);font-weight:600" id="${id}">${displayText}</span>
+      </div>
+      <div class="slider-row" style="margin-top:0">
+        <input type="range" min="${min}" max="${max}" step="${step}" value="${rawVal}"
+          oninput="${oninput}" onchange="${onchange}">
+      </div>
+    </div>`;
+}

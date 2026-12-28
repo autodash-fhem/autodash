@@ -1,0 +1,17 @@
+{
+ "art": "funktion",
+ "id": "meldungen",
+ "version": "1",
+ "braucht": 109,
+ "titel": "Benachrichtigungen",
+ "text": "Schickt dir Hinweise aufs Handy",
+ "hinweise": [
+  "Nachrichten aufs Handy, wenn zu Hause etwas passiert",
+  "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"
+ ],
+ "geraete": [],
+ "bisher": {
+  "bis": 108,
+  "wenn": "^Benachrichtigungen"
+ }
+}

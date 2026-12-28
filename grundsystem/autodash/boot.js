@@ -31,7 +31,7 @@
         S.pollTimer=setInterval(pollAll,30000);
       } else {
         // Noch nichts eingerichtet: Willkommen
-        EN.erst=true; S.screen='einrichtung';
+        EN.erst=true; S.screen='einrichtung'; ubNeu();
       }
     }catch(e){
       console.warn('Boot fehlgeschlagen:',e);

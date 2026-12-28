@@ -766,3 +766,5 @@ FHEM.registerFunktion('ferienplaner',{
  isFerienTimer, ferienTimers, ferienAusProfil, openFerienRolloPicker, pickFerienRollo, setZeitplanAnsicht, setZeitplanTag, ferienUmschalterHtml, zeitplanBalkenHtml, renderFerienZeitplan,
  ferienVonNormal, ferienPlanVomGeraet, setFerienHeizZiel, setFerienHeizWp, editFerienProfil, ferienProfilGespeichert, setFerienTemp, setFerienVersatz, renderFerienHeizungScreen, renderFerienmodusScreen]
   .forEach(fn=>{ window[fn.name]=fn; });
+FHEM.on('fest',()=>/^(n\.)?(Ferienplaner)(\.|$)/); // Namen, die sich nicht ändern lassen
+FHEM.on('attribute',()=>({heizung:['Ferienplan','Ferienplan']}));

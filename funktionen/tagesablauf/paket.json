@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "tagesablauf",
- "version": "1",
+ "version": "2",
  "braucht": 104,
  "brauchtModule": [
   "heizabsenkung"
@@ -9,6 +9,7 @@
  "titel": "Heizen nach Tagesablauf",
  "text": "Ersetzt Absenkzeiten am Tag durch Anwesenheit. Fest sind nur Aufstehen und Schlafen",
  "hinweise": [
+  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Tagsüber sinkt die Temperatur nur noch, wenn wirklich niemand da ist",
   "Aufsteh- und Schlafenszeit für Werktage, Samstag, Sonntag und Ferien, auf Wunsch je Raum eigene",
   "Jeder Raum lässt sich einzeln umstellen, der bisherige Heizplan bleibt gesichert"

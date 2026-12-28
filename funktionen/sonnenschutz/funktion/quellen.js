@@ -21,3 +21,4 @@ function ssLage(){
   const q=ssQuellen(); return {neu,temp:z(q.aussen,'temperature'),zweit:z(q.zweite,'temperature'),rad:z(q.strahlung,'Rad1h_aktuell'),alt:z('Astro','SunAlt'),az:z('Astro','SunAz'),tag:d('Tageszeit')?.Internals?.STATE==='TAG',ohneRad:false};
 }
 window.ssAussen=()=>ssQuellen().aussen; window.ssVergleich=()=>ssQuellen().zweite; window.ssStrahlung=()=>ssQuellen().strahlung;
+Object.assign(window,{ssQuellen,ssLage});

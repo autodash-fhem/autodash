@@ -150,7 +150,7 @@ async function upAktualisieren(){
   if(!UP.schritte){ UP.pakete=[]; renderUpdatesScreen(); }
 }
 async function upAlleAngebote(){
-  const l=(UP.angebote=await gaAngebote()).filter(a=>(a.neuer||!a.da&&a.passt)&&!a.zuNeu), g=quNeuesGrundsystem(QU.katalog);
+  const l=(UP.angebote=await gaAngebote()).filter(a=>(a.neuer||!a.da&&a.passt&&!a.nurAufWunsch)&&!a.zuNeu), g=quNeuesGrundsystem(QU.katalog);
   await upHolen([...(g?['grundsystem']:[]),...l.map(a=>a.id)]); scrollTo(0,0);
 }
 async function upSuchen(){
@@ -160,6 +160,7 @@ async function upSuchen(){
 // Braucht ein Modul ein anderes, kommt es gleich mit
 async function upAbhaengige(){
   for(let runde=0;runde<4;runde++){
+    UP.pakete.filter(p=>p.an).flatMap(p=>p.info.brauchtModule||[]).forEach(id=>{ const q=UP.pakete.find(x=>x.info.id===id&&!x.an); if(q&&!(UP.funktionen||[]).some(f=>f.id===id&&f.an!==false)) q.an=true; });
     const fehlt=[...new Set(UP.pakete.filter(p=>p.an).flatMap(p=>(p.info.brauchtModule||[]).filter(id=>!(UP.funktionen||[]).some(f=>f.id===id&&f.an!==false)&&!UP.pakete.some(q=>q.info.id===id))))]; if(!fehlt.length) return;
     for(const id of fehlt) try{ const p=await upPaketLesen(await quPaket(id)); p.fuer=UP.pakete.find(q=>(q.info.brauchtModule||[]).includes(id))?.titel; UP.pakete.push(p); }catch(e){ UP.fehler.push(e.message); return; }
   }
@@ -286,20 +287,23 @@ async function upListeAendern(fn,dateien,melde){
   await upTauschen(UP.ordner.pfad,alle,false);
   UP.funktionen=liste;
 }
-async function upFunktionInstallieren(p,melde){
-  const id=p.info.id, namen=Object.keys(p.dateien), dat={};
-  namen.forEach(n=>{ dat[`erweiterungen/${id}/${n}`]=p.dateien[n]; });
-  await upListeAendern(l=>{
-    const alt=l.find(f=>f.id===id), neu={id,titel:p.titel,version:p.neu,stand:upStempel(),dateien:namen,an:alt?alt.an!==false:true,braucht:Number(p.info.braucht)||0};
-    return alt?l.map(f=>f.id===id?neu:f):[...l,neu];
-  },dat,melde);
+async function upFunktionenSchreiben(l,melde){
+  const dat={}; l.forEach(p=>Object.keys(p.dateien).forEach(n=>{ dat[`erweiterungen/${p.info.id}/${n}`]=p.dateien[n]; }));
+  await upListeAendern(liste=>l.reduce((a,p)=>{
+    const id=p.info.id, alt=a.find(f=>f.id===id), neu={id,titel:p.titel,version:p.neu,stand:upStempel(),dateien:Object.keys(p.dateien),an:alt?alt.an!==false:true,braucht:Number(p.info.braucht)||0,brauchtModule:p.info.brauchtModule||[]};
+    return alt?a.map(f=>f.id===id?neu:f):[...a,neu];
+  },liste),dat,melde);
 }
+const upFunktionInstallieren=(p,melde)=>upFunktionenSchreiben([p],melde);
+// Welche eingeschalteten Funktionen würden ohne diese nicht mehr laufen?
+const upGebraucht=id=>UP.funktionen.filter(f=>f.id!==id&&f.an!==false&&(f.brauchtModule||(UP.angebote||[]).find(a=>a.id===f.id)?.brauchtModule||[]).includes(id)).map(f=>f.titel);
 async function upHandgriff(id,art){
   const h=FHEM.funktionen[id]?.[art]; if(h) await h();
 }
 const upBereit=()=>{ if(UP.laeuft||UP.schaltet) return false; if(!UP.ordner||UP.ordner.fehlt||UP.ordner.gesperrt){ showToast('FHEM darf nicht in den AutoDash-Ordner schreiben',true); return false; } return true; };
 async function upFunktionSchalten(id,an){
   const f=UP.funktionen.find(x=>x.id===id); if(!f||!upBereit()){ renderUpdatesScreen(); return; }
+  const fuer=an?[]:upGebraucht(id); if(fuer.length){ showToast(`„${f.titel}“ wird noch gebraucht: ${fuer.join(', ')}`,true); renderUpdatesScreen(); return; }
   UP.schaltet=id; renderUpdatesScreen();
   try{
     if(!an) await upHandgriff(id,'ausschalten');
@@ -311,6 +315,7 @@ async function upFunktionSchalten(id,an){
 }
 async function upFunktionEntfernen(id){
   const f=UP.funktionen.find(x=>x.id===id); if(!f||!upBereit()) return;
+  const fuer=upGebraucht(id); if(fuer.length){ showToast(`„${f.titel}“ wird noch gebraucht: ${fuer.join(', ')}`,true); return; }
   if(!confirm(`„${f.titel}" entfernen? Dazu gehört auch, was die Funktion selbst in FHEM angelegt hat.`)) return;
   UP.schaltet=id; renderUpdatesScreen();
   try{
@@ -495,11 +500,12 @@ function upGesehen(l){ try{ localStorage.setItem('autodash_gesehen',JSON.stringi
 function upHinweisWeg(){ upGesehen([...(UH.l||[]),...(UH.g?[{id:'grundsystem',version:UH.g.version}]:[])]); }
 FHEM.on('start.hinweis',()=>{
   if(!S.adminMode) return;
-  if(!UH.l){ UH.l=[]; gaAngebote().then(l=>{ const s=upSchon(), g=quNeuesGrundsystem(QU.katalog); UH.g=g&&!s.includes('grundsystem@'+g.version)?g:null; UH.l=l.filter(a=>(a.neuer||!a.da&&a.passt)&&!a.zuNeu&&!s.includes(upKenn(a))&&!(a.da?false:gaAbgelehnt().includes(a.id))); if((UH.l.length||UH.g)&&S.screen==='dash') renderDash(); }); return; }
+  if(!UH.l){ UH.l=[]; gaAngebote().then(l=>{ const s=upSchon(), g=quNeuesGrundsystem(QU.katalog); UH.g=g&&!s.includes('grundsystem@'+g.version)?g:null; UH.l=l.filter(a=>(a.neuer||!a.da&&a.passt&&!a.nurAufWunsch)&&!a.zuNeu&&!s.includes(upKenn(a))&&!(a.da?false:gaAbgelehnt().includes(a.id))); if((UH.l.length||UH.g)&&S.screen==='dash') renderDash(); }); return; }
   const n=UH.l.filter(a=>a.neuer).length, m=UH.l.length-n; if(!UH.l.length&&!UH.g) return;
   const T=[n?`${n} ${n===1?'Modul hat':'Module haben'} ein Update`:'',m?`${m} ${m===1?'Modul passt':'Module passen'} zu deinem Haus`:''].filter(Boolean).join(', ');
   return `<div class="ga-hinweis"><div><b>${UH.g?`AutoDash ${escapeHtml(UH.g.version)} ist da`:n?'Neue Versionen':'Mehr für dein Haus'}</b><span>${UH.g&&!T?escapeHtml(UH.g.hinweise?.[0]||'Neue Version')+'.':T+'.'}</span></div>
     <div class="ga-reihe"><button class="ga-hell" onclick="upHinweisWeg();goScreen('updates')">Ansehen</button><button class="ga-leer" onclick="upHinweisWeg();renderDash()">Später</button></div></div>`;
 });
 
+Object.assign(window,{UP,upPaketLesen,upFunktionenSchreiben});
 [upHolen,upAktualisieren,upSuchen,upUnzip,upBeilagen,upAlleAngebote,upHinweisWeg,upOrdner,upCfgSichern,upPaketeGewaehlt,upFunktionSchalten,upFunktionEntfernen,upCfgGewaehlt,upEinspielen,upFhemPruefen,upNurFhem,upZurueckAutodash,upZurueckCfg,upWahl,upVerwerfen,upSeiteNeu,upNeuPruefen,renderUpdatesScreen].forEach(fn=>{ window[fn.name]=fn; });

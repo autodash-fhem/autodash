@@ -460,3 +460,4 @@ FHEM.registerFunktion('verlauf',{
     if(weg) await gaPerl('{require File::Path;File::Path::remove_tree("./log/verlauf");delete $data{autodashVerlauf};""}'); await fhemPost('save');
   }
 });
+FHEM.on('fest',()=>/^(n\.)?(Verlauf)(\.|$)/); // Namen, die sich nicht ändern lassen

@@ -1,4 +1,4 @@
-// Screen-Modul: kompletter Admin-Bereich (Serverstatus & Update-Check,
+// Funktion: Werkzeugkasten für FHEM (Serverstatus & Update-Check,
 // FHEM-Konfig-Editor, Mail-Setup, Autocreate-Umschalter, Logfiles,
 // ttyd-Terminal-Installer, Admin-Befehlszeile) sowie die Befehlszeile
 // auf der Startseite (runHomeCmd — wird per onclick aus renderDash()
@@ -1013,3 +1013,4 @@ async function renderAdminCoreFiles(){
 
 [renderAdmin, renderAdminServer, loadServerStatus, checkForUpdates, renderUpdateCard, runUpdate, confirmAdminRestart, runAdminRestart, fhemPerlCmd, perlSingleQuoteEscape, renderAdminCfg, cfgLoad, formatRereadResult, loadFhemLogTail, renderLogTailBlock, showFhemLogTailNow, mailCheckStatus, mailRenderMissingModules, mailRenderSetupForm, mailSetup, mailRenderReady, mailSendViaMsgMail, cfgMailSend, cfgDownload, cfgSave, cfgReread, renderAdminMore, loadAutocreateStatus, renderAutocreateCard, toggleAutocreate, loadLogfiles, renderAdminTerm, termProbe, termDetectArch, termCheck, termRenderFrame, termRenderInstall, termGuessUrl, termRenderInstallBody, termSaveUrl, termChangeUrl, renderAdminCmd, runAdminCmd, runHomeCmd, renderAdminFhemRooms, renderAdminCreateDevice, submitAdminCreateDevice, renderAdminTiles, renderAdminTileCard, openAdminTilePicker, pinAdminTile, unpinAdminTile, TTYD_ARCHS]
   .forEach(fn => { if(typeof fn==="function") window[fn.name] = fn; });
+FHEM.registerFunktion('werkzeuge',{});

@@ -1,7 +1,7 @@
 // Funktion: Auto. Zeigt Standort, Ladestand und Zustand eines MG mit iSMART.
 // Ein Programm auf dem Server holt die Werte bei iSMART ab. FHEM lädt und startet es selbst
-// (autodash/auto/selbst.py, Ordner autodash-auto neben fhem.pl, n.AutoStand hält es am Laufen). Wer FHEM
-// das Passwort nicht anvertrauen will, nimmt stattdessen den Serverbefehl (autodash/auto/start.sh). Es
+// (server/selbst.py, Ordner autodash-auto neben fhem.pl, n.AutoStand hält es am Laufen). Wer FHEM
+// das Passwort nicht anvertrauen will, nimmt stattdessen den Serverbefehl (server/start.sh). Es
 // sendet sie per MQTT unter autodash/auto/… . Das Gerät "AutoStand" nimmt sie an. Es gibt nur den letzten
 // Standort, keinen Verlauf. An den Dienst geht nur "aktualisieren", höchstens alle zehn Minuten.
 const E=escapeHtml, AT='AutoStand', AT_VERSION='1', AT_KARTE='fhem_auto_karte', AT_NAH=0.25;
@@ -41,7 +41,7 @@ async function atGeraet(){
 // ── Einrichten ohne Serverbefehl ─────────────────────────
 const atHex=t=>[...new TextEncoder().encode(t)].map(b=>b.toString(16).padStart(2,'0')).join('');
 const AT_ORDNER='my $o=Cwd::abs_path(AttrVal("global","modpath","."))."/autodash-auto";';
-const atRuf=(was,mehr='')=>`system("python3",pack("H*","${atHex(AU_.pfad+'/auto/selbst.py')}"),"${was}",$o${mehr});`;
+const atRuf=(was,mehr='')=>`system("python3",pack("H*","${atHex(AU_.pfad+'/erweiterungen/auto/server/selbst.py')}"),"${was}",$o${mehr});`;
 async function atStatus(){ const t=await gaPerl(`{require Cwd;${AT_ORDNER}my $x="";if(open(my $d,"<","$o/status")){local $/;$x=<$d>;close($d);}$x.(-e "$o/konto"?"|1":"|0")}`), i=t.lastIndexOf('|'); let st=null; try{ st=JSON.parse(t.slice(0,i)); }catch(e){} AU_.st=st; AU_.selbst=t.slice(i+1)==='1'; return st; }
 function atVerbinden(){
   const u=($('at-u')?.value||'').trim(), p=$('at-p')?.value||'', land=($('at-l')?.value||'49').replace(/\D/g,'')||'49'; AU_.nutzer=u;
@@ -79,7 +79,7 @@ function atSetup(an){ AU_.setup=an; AU_.befehl=false; AU_.meldung=''; if(an) ret
 async function atKopieren(b){
   const t=atBefehl(); try{ await navigator.clipboard.writeText(t); }catch(e){ const x=document.createElement('textarea'); x.value=t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); } b.textContent='Kopiert';
 }
-function atBefehl(z){ const p=/^[\w\-.\/]+$/.test(AU_.pfad)?AU_.pfad:"'"+AU_.pfad.replace(/'/g,"'\\''")+"'"; return `sudo bash ${p}/auto/start.sh ${z||AU_.port}`; }
+function atBefehl(z){ const p=/^[\w\-.\/]+$/.test(AU_.pfad)?AU_.pfad:"'"+AU_.pfad.replace(/'/g,"'\\''")+"'"; return `sudo bash ${p}/erweiterungen/auto/server/start.sh ${z||AU_.port}`; }
 
 const atKm=k=>k<1?Math.round(k*1000/50)*50+' m':k.toLocaleString('de-DE',{maximumFractionDigits:k<10?1:0})+' km';
 function atWo(){

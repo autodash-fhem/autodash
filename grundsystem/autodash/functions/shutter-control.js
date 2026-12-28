@@ -13,21 +13,15 @@ function isSomfy(name){
   // bereits als Rollladen eingestuft wurde – daher reicht TYPE=dummy hier aus.
   return /SOMFY/i.test(type) || /^dummy$/i.test(type);
 }
-// ── Manuelle Übersteuerung der Sonnenschutz-Automatik ───────────────
-// Sobald der Nutzer ein Rollo hier im Dashboard direkt bedient, soll die
-// Sonnenschutz-Automatik (FHEM: Sonnenschutz.Sued/West/Ost) dieses eine
-// Rollo in Ruhe lassen, statt es beim nächsten periodischen DOIF-Durchlauf
-// wieder auf die automatisch berechnete Position zu ruckeln. Die FHEM-DOIFs
-// prüfen dafür die Reading "manuellUebersteuerung" und überspringen das
-// Rollo, solange sie gesetzt ist. Zurückgesetzt wird sie automatisch jede
-// Nacht (n.Sonnenschutz.ResetUebersteuerung bei Tageszeit->NACHT) oder
-// manuell über den Reset-Button auf der Rollo-Karte.
+// ── Von Hand gefahren: Automatik pausiert ────────────────
+// Wer einen Rollladen im Dashboard selbst bedient, soll nicht beim nächsten Durchlauf einer
+// Automatik wieder umgestellt werden. Dafür setzt AutoDash am Rollladen das Reading
+// "manuellUebersteuerung"; Automatiken lassen ihn dann in Ruhe. Die Pause endet über den Knopf
+// auf der Karte oder wenn die Automatik sie selbst zurücknimmt, zum Beispiel jede Nacht.
 function markManualOverride(name){
   // Fire-and-forget im Hintergrund: sperrt die Automatik für dieses Rollo
   // nur, wenn sie es gerade tatsächlich schließen würde (siehe
-  // sonnenschutzWillCloseNow in sonnenschutz-debug.js). Ist der Sonnenschutz
-  // für den zugehörigen Raum ohnehin nicht (mehr) ausgelöst -- Sonnenstand
-  // schon vorbei, Fassade aus, Raum noch zu kühl -- übersteuert der Nutzer
+  // Platz 'rollo.vonHand'). Hat sie gerade nichts vor, übersteuert der Nutzer
   // gerade nichts Aktives, und die Automatik darf beim nächsten echten
   // Auslösezeitpunkt ganz normal weiterlaufen, statt bis zum nächtlichen
   // Reset zu pausieren. Bei Unsicherheit (Sensordaten fehlen, Check
@@ -35,9 +29,8 @@ function markManualOverride(name){
   // trotzdem gesperrt.
   (async()=>{
     let willClose=null;
-    try{
-      if(typeof sonnenschutzWillCloseNow==='function') willClose=await sonnenschutzWillCloseNow(name);
-    }catch(e){ console.warn('Sonnenschutz-Check fehlgeschlagen',e); }
+    const fragen=FHEM.alle('rollo.vonHand',name); if(!fragen.length) return; // keine Funktion fährt Rollläden von selbst
+    try{ willClose=await fragen[0]; }catch(e){ console.warn('Prüfung der Automatik fehlgeschlagen',e); }
     if(willClose===false) return;
     sendCmdRefresh('setreading '+name+' manuellUebersteuerung 1',name,'manuellUebersteuerung','1');
   })();

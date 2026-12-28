@@ -145,3 +145,4 @@ FHEM.registerFunktion('heizkomfort',{
   async ausschalten(){ if(await gvDa(HK)) await fhemPost(`setreading ${HK} stopp alle`); },
   async entfernen(){ if(!await gvDa(HK)) return; await hkAlleZurueck(); for(const n of ['n.'+HK,HK]) if(await gvDa(n)) await gaOk('delete '+n); await fhemPost('save'); }
 });
+FHEM.on('fest',()=>/^(n\.)?(Heizkomfort)(\.|$)/); // Namen, die sich nicht ändern lassen

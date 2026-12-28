@@ -1,11 +1,12 @@
 {
  "art": "funktion",
  "id": "ferienplaner",
- "version": "6",
- "braucht": 73,
+ "version": "7",
+ "braucht": 109,
  "titel": "Ferienplaner",
  "text": "Wechselt Heiz- und Rollladenpläne in den Schulferien, an Feiertagen und im Urlaub",
  "hinweise": [
+  "Arbeitet mit dem neuen Modul „Zeitpläne“ zusammen",
   "Heizpläne wechseln Tag für Tag in der Woche vor den Ferien, statt alle auf einmal",
   "Der Funk der MAX-Ventile staut sich dadurch nicht mehr",
   "Der Ablauf in FHEM aktualisiert sich nach dem Einspielen von selbst"
@@ -13,5 +14,8 @@
  "geraete": [
   "shutter",
   "thermostat"
+ ],
+ "brauchtModule": [
+  "zeitplaene"
  ]
 }

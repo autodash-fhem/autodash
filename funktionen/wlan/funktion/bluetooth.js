@@ -157,3 +157,10 @@ async function blNeu(){
   catch(e){ GA.fehler='Nicht angelegt: '+e.message; renderGeraete(); }
 }
 Object.assign(window,{BL,blZuordnen,blZwilling,blZeilen,blZeige,blOeffnen,blNeu,blNicht,blUmstellenTun,blPruefen,blReadingList,blLesen});
+FHEM.on('geraet.mehr',d=>{
+  if(!/^(Shelly|MQTT2_DEVICE)$/.test(d.Internals.TYPE)) return '';
+  const n=d.Internals.NAME; blZuordnen().then(neu=>{ if(neu&&S.screen==='verwaltung'&&GV.v==='geraet'&&GV.dev===n) renderVerwaltung(); }).catch(()=>{});
+  return blZeilen(d);
+});
+// Karte des Empfängers: welcher Shelly ist das, und welche Sensoren hängen daran?
+FHEM.on('empfaenger',d=>{ const z=blZwilling(d); return `${z?`<div class="hint" style="margin:.35rem 0 0">Geschaltet wird dieser Shelly über „${E(z.Attributes?.alias||z.Internals.NAME)}“.</div>`:''}<button class="back-btn" style="margin-top:.6rem" onclick="blZeige('${d.Internals.NAME}')">Bluetooth-Sensoren ansehen</button>`; });

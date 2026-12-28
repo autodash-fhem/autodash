@@ -1,4 +1,4 @@
-// Screen-Modul: Funkgeräte anlernen, Teil des Geräte-Assistenten (geraete.js).
+// Funktion: Funkgeräte anlernen, ein Weg im Geräte-Assistenten (geraete.js).
 //   funk    Systeme mit Rückmeldung: HomeMatic, MAX, EnOcean, Z-Wave. FHEM lauscht
 //           60 Sekunden, das Gerät meldet sich, der Assistent übernimmt.
 //   somfy   Somfy RTS: sendet nur. AutoDash legt eine eigene "Fernbedienung" an.
@@ -193,3 +193,22 @@ GA.seiten.it=()=>{
 
 window.SD=SD; window.FK=FK; Object.assign(window,{FK_SYS,fkBereit});
 [gaFunk,fkSystem,fkSuchen,fkUmstellen,fkEnde,fkStart,fkStopp,sdZeige,sdWeg,sdIo,sdSomfy,sdLernen,sdWegWahl,sdCode,fkLesen].forEach(f=>{ window[f.name]=f; });
+
+// Funk bietet der Assistent nach den Sticks an, die am FHEM-Server wirklich stecken
+let gaFunkLiest=false;
+function gaFunkZeilen(){
+  const l=FK.lage;
+  if((!l||Date.now()-(l.zeit||0)>60000)&&!gaFunkLiest){ gaFunkLiest=true; fkLesen().then(x=>{ FK.lage=x; gaFunkLiest=false; }).catch(e=>{ console.warn('Funksticks:',e); setTimeout(()=>{ gaFunkLiest=false; },15000); }).finally(()=>{ if(GA.v==='start'&&document.activeElement?.id!=='ga-suche') renderGeraete(); }); }
+  if(!l) return gaZeile('Funk','AutoDash sieht nach, welche Sticks stecken …','gaFunk()');
+  const b=fkBereit(l); return gaZeile('Funk',b.length?b.map(k=>FK_SYS[k].t).join(', '):l.usb.length?'Ein neuer Stick wartet auf die Einrichtung':'Kein Funkstick angeschlossen','gaFunk()')+(l.sender.length?gaZeile('Fernbedienung nachbilden','Somfy, Intertechno',"gaZeige('sender')"):'');
+}
+const FU=(s,t,x,wiki,weg)=>({s,t,x,wiki,...(['somfy','it'].includes(weg)?{knopf:'Anlegen',js:`sdZeige('${weg}')`}:{knopf:'Anlernen',js:`gaFunk('${weg}')`})});
+GA.wege.funk={reihe:20,zeilen:gaFunkZeilen,such:[
+  FU('homematic hm-','HomeMatic (Funk)','Braucht einen Funkstick für 868 MHz.','HomeMatic','hm'),
+  FU('max eq-3 eq3 cube','MAX!-Heizkörperthermostat','Braucht einen Funkstick für 868 MHz.','MAX','max'),
+  FU('enocean eltako','EnOcean','Braucht einen EnOcean-Stick.','EnOcean','eno'),
+  FU('z-wave zwave fibaro','Z-Wave','Braucht einen Z-Wave-Stick.','Z-Wave','zw'),
+  FU('somfy rts','Somfy RTS','Braucht einen Funkstick für 433 MHz. Die Motoren melden nichts zurück.','Somfy','somfy'),
+  FU('intertechno brennenstuhl steckdose funksteckdose','Intertechno und ähnliche Funksteckdosen','Brauchen einen Funkstick für 433 MHz und melden nichts zurück.','Intertechno','it')
+]};
+FHEM.registerFunktion('funk',{}); // angelernte Geräte und Sticks bleiben beim Entfernen in FHEM

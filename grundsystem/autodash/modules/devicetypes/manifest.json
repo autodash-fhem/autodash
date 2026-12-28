@@ -8,8 +8,5 @@
  "cul_tcm97001.js",
  "button.js",
  "gateway.js",
- "enocean-thermostat.js",
- "cul-interface.js",
- "cul-max-interface.js",
- "funkstick.js"
+ "enocean-thermostat.js"
 ]

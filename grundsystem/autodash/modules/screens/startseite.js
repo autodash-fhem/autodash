@@ -26,7 +26,7 @@ function aussenWahl(L){
   return bUeber('Temperatur draußen')+`<label class="b-karte b-aussen">${bFleck('ti-temperature','sensor')}<select id="aussen-sensor" aria-label="Sensor für die Außentemperatur" onchange="aussenSetzen(this.value)">
     <option value="">Automatisch${auto?': '+escapeHtml(wert(auto)):', nichts gefunden'}</option><option value="-" ${an==='-'?'selected':''}>Nicht anzeigen</option>
     ${a.length?`<optgroup label="Draußen">${o(a)}</optgroup>`:''}${b.length?`<optgroup label="Alle anderen">${o(b)}</optgroup>`:''}</select></label>
-    <p class="ga-text">Steht auf der Startseite neben dem Sonnenstand. Der Sonnenschutz behält seinen eigenen Fühler.</p>`;
+    <p class="ga-text">Steht auf der Startseite neben dem Sonnenstand.</p>`;
 }
 function aussenSetzen(id){ S.aussenSensor=id; saveConfig(); render(); }
 function startAnsicht(a){ S.startAnsicht=a; localStorage.setItem('fhem_start',a); render(); }

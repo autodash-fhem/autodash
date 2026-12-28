@@ -1,0 +1,17 @@
+{
+ "art": "funktion",
+ "id": "zugang",
+ "version": "1",
+ "braucht": 109,
+ "titel": "Von unterwegs",
+ "text": "AutoDash außerhalb des Heimnetzes nutzen, verschlüsselt und mit Anmeldung",
+ "hinweise": [
+  "Eigene Adresse mit Anmeldung für AutoDash von unterwegs",
+  "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"
+ ],
+ "geraete": [],
+ "bisher": {
+  "bis": 108,
+  "wenn": "^AutoDash_Config aussen$"
+ }
+}

@@ -1,11 +1,12 @@
 {
  "art": "funktion",
  "id": "heizungslernen",
- "version": "4",
+ "version": "5",
  "braucht": 104,
  "titel": "Heizung lernen",
  "text": "Lernt, wie schnell Räume warm werden, und heizt rechtzeitig vor",
  "hinweise": [
+  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Klarer Text, wenn kein Vorheizen nötig ist, und genauere Vorhersage über den Tag hinweg",
   "Heizt jetzt selbst vor: Sobald ein Raum drei Messungen hat, ist er zur Schaltzeit im Heizplan warm",
   "Je Raum abschaltbar, höchstens vier Stunden im Voraus. Ventile auf „Von Hand“ bleiben unberührt",

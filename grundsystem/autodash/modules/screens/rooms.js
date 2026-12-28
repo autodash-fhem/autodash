@@ -236,8 +236,8 @@ function editRoomAssign(id,von='rooms'){
 }
 function raumPasst(r){
   const k=x=>String(x||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss'), w=x=>k(x).split(/[^a-z0-9]+/).filter(Boolean), name=w(r.name), out=new Set();
-  // Der Sonnenschutz weiß, welches Ventil zu welchem Rollladen gehört
-  S.allDevices.filter(d=>/^Sonnenschutz\.Fassade\./.test(d.Internals?.NAME||'')).forEach(d=>Object.entries(parseFacadeRaumZuordnung(d)||{}).forEach(([rollo,v])=>{ if(r.deviceIds.includes(rollo)) out.add(v); }));
+  // Manche Funktionen wissen, was zusammengehört
+  r.deviceIds.forEach(id=>FHEM.alle('raum.gehoert',id).flat().forEach(v=>out.add(v)));
   allAssignableIds().forEach(id=>{ const n=isSensorDupId(id)?realNameFromDupId(id):id, d=geraetZu(n);
     if((d?.Attributes?.room||'').split(',').some(x=>w(x).join(' ')===name.join(' '))||name.length&&[n,nameVon(n)].some(x=>name.every(y=>w(x).includes(y)))) out.add(n); });
   return id=>out.has(isSensorDupId(id)?realNameFromDupId(id):id);

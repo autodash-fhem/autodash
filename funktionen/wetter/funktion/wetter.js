@@ -351,3 +351,4 @@ try{ BEREICH_VON.wetter='start'; }catch{} // in der Leiste zählt die Seite zu S
 // Jede Sekunde nachsehen, ob die Seite gewechselt hat; der Bericht selbst wird selten geholt
 setInterval(()=>{ if(document.hidden||S.screen==='loading'||S.screen==='setup') return; wtSzene(); if(Date.now()>WT.naechster) wtHolen(); },1000);
 document.addEventListener('visibilitychange',wtSzene); wtRuhig.addEventListener?.('change',wtSzene);
+FHEM.on('fest',()=>/^(n\.)?(Wetterbericht)(\.|$)/); // Namen, die sich nicht ändern lassen

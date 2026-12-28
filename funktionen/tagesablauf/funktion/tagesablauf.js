@@ -179,3 +179,4 @@ FHEM.registerFunktion('tagesablauf',{
   einschalten:()=>taAlleRaeume(r=>taUmstellen(r,taLesen().zeiten)),
   async entfernen(){ await taAlleRaeume(taZurueck); if(await gvDa(TA)){ await gaOk('delete '+TA); await fhemPost('save'); } }
 });
+FHEM.on('fest',()=>/^(n\.)?(Tagesablauf)(\.|$)/); // Namen, die sich nicht ändern lassen

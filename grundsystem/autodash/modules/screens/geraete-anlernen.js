@@ -95,7 +95,7 @@ async function alNehmen(keins){
   }else gaZeige('start');
   if(fehler.length){ GA.fehler='Nicht entfernt: '+fehler.join(' '); renderGeraete(); }
 }
-async function alSomfy(){ await alNehmen(true); if(!GA.fehler) sdZeige('somfy'); }
+async function alSomfy(){ await alNehmen(true); if(!GA.fehler) window.sdZeige?sdZeige('somfy'):gaInstallieren('funk'); }
 async function alLoeschen(n){
   const log='FileLog_'+n;
   for(const x of (await gaPerl(`{join(" ",grep{$_=~/^SVG_\\Q${n}\\E(_\\d+)?$/}keys %defs)}`)).split(' ').filter(Boolean)) await gvTu('CommandDelete',x);

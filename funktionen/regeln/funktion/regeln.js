@@ -3,7 +3,7 @@
 // Das Modell einer Regel steht als Attribut autodashRegel an der Regel selbst.
 const RE={v:'liste',weg:[],n:'',m:null,titel:'',teil:null,suche:'',fehler:'',laden:''};
 const E=escapeHtml;
-const RG_EIGEN=/^(n\.)?(Sonnenschutz|Ferienplaner|Push|DWD|Benachrichtigungen)\b/;
+const RG_EIGEN={test:n=>!FHEM.alle('regel.zeigen',n).length&&(/^(n\.)?(Push|DWD)\b/.test(n)||FHEM.alle('fest',n.replace(/^n\./,'')).some(x=>x===true||x instanceof RegExp&&x.test(n.replace(/^n\./,''))))}; // gehören anderen Funktionen
 const rgLeer=()=>({v:1,wenn:[],nur:[],dann:[],sonst:[],pause:0});
 const rgKopie=x=>JSON.parse(JSON.stringify(x));
 const RG_KANN={wenn:[['geraet','Ein Gerät meldet etwas','Taster gedrückt, Fenster geöffnet, Lampe an'],['wert','Ein Wert ist erreicht','Wärmer als 25 °C, Fenster länger als 10 Minuten offen'],['uhr','Uhrzeit','Um 7:00 Uhr, an bestimmten Tagen'],['sonne','Sonnenaufgang oder -untergang','Auch mit Abstand davor oder danach'],['intervall','Regelmäßig','Alle 15 Minuten'],['doppelt','Zweimal hintereinander','Taster doppelt gedrückt'],['funkstille','Gerät bleibt stumm','Seit 6 Stunden keine Meldung'],['start','FHEM startet','Nach einem Neustart']],
@@ -291,3 +291,4 @@ function rgCodeSpeichern(){
 window.RE=RE;
 FHEM.registerScreen({id:'regeln',render:renderRegeln,menu:{where:'automatik',reihe:40,farbe:'regel',icon:'ti-git-branch',label:'Regeln',sub:'Wenn … dann …'}});
 [rgSchreiben,rgZeige,rgZurueck,rgOeffnen,rgNeu,renderRegeln,rgListeInnen,rgBearbeiten,rgPause,rgJetzt,rgLoeschen,rgPauseSetzen,rgProbe,rgSpeichern,rgTeil,rgArt,rgFeld,rgSatzZeigen,rgMin,rgSek,rgTage,rgMeldet,rgReading,rgOp,rgBef,rgBefZahl,rgSonne,rgSonneMin,rgHell,rgTeilFertig,rgTeilWeg,rgSchieben,rgGeraet,rgGeraetListe,rgCode,rgCodeSpeichern].forEach(f=>{ window[f.name]=f; });
+FHEM.registerFunktion('regeln',{});

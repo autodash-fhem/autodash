@@ -1,0 +1,50 @@
+{
+ "art": "funktion",
+ "id": "funk",
+ "version": "1",
+ "braucht": 109,
+ "titel": "Funkgeräte",
+ "text": "HomeMatic, MAX!, EnOcean, Z-Wave, Somfy und Funksteckdosen anlernen",
+ "hinweise": [
+  "Funkgeräte Schritt für Schritt anlernen, Zustand der Funksticks sehen",
+  "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"
+ ],
+ "geraete": [],
+ "bereich": "geraete",
+ "suche": [
+  {
+   "s": "homematic hm-",
+   "t": "HomeMatic (Funk)",
+   "x": "Braucht einen Funkstick für 868 MHz."
+  },
+  {
+   "s": "max eq-3 eq3 cube",
+   "t": "MAX!-Heizkörperthermostat",
+   "x": "Braucht einen Funkstick für 868 MHz."
+  },
+  {
+   "s": "enocean eltako",
+   "t": "EnOcean",
+   "x": "Braucht einen EnOcean-Stick."
+  },
+  {
+   "s": "z-wave zwave fibaro",
+   "t": "Z-Wave",
+   "x": "Braucht einen Z-Wave-Stick."
+  },
+  {
+   "s": "somfy rts",
+   "t": "Somfy RTS",
+   "x": "Braucht einen Funkstick für 433 MHz."
+  },
+  {
+   "s": "intertechno brennenstuhl steckdose funksteckdose",
+   "t": "Intertechno und ähnliche Funksteckdosen",
+   "x": "Brauchen einen Funkstick für 433 MHz."
+  }
+ ],
+ "bisher": {
+  "bis": 108,
+  "wenn": ":(CUL|CUL_MAX|TCM|ZWDongle|SIGNALduino|HMUARTLGW|HMLAN)$"
+ }
+}

@@ -1,4 +1,4 @@
-// Screen-Modul: AutoDash von unterwegs nutzen. Die Einrichtung selbst läuft im
+// Funktion: AutoDash von unterwegs nutzen. Die Einrichtung selbst läuft im
 // Assistenten auf dem Server (aussen/start.sh), weil sie Administratorrechte braucht.
 // Er hinterlegt Adresse und Fassung im Reading "aussen" an AutoDash_Config.
 const AUSSEN_VERSION=1; // steht auch in aussen/assistent.py
@@ -18,9 +18,9 @@ const auDraussen=()=>!!AU.da&&location.origin+'/'===AU.da.adresse;
 function auBefehl(){
   const p=/^[\w\-.\/]+$/.test(AU.pfad)?AU.pfad:"'"+AU.pfad.replace(/'/g,"'\\''")+"'";
   // Von außen gesehen stimmt der Port von FHEM nicht, der Assistent kennt ihn dann schon
-  if(auDraussen()) return `sudo bash ${p}/aussen/start.sh`;
+  if(auDraussen()) return `sudo bash ${p}/erweiterungen/zugang/aussen/start.sh`;
   const u=new URL('.',document.baseURI);
-  return `sudo bash ${p}/aussen/start.sh ${u.protocol}//127.0.0.1:${u.port||(u.protocol==='https:'?443:80)}${u.pathname}`;
+  return `sudo bash ${p}/erweiterungen/zugang/aussen/start.sh ${u.protocol}//127.0.0.1:${u.port||(u.protocol==='https:'?443:80)}${u.pathname}`;
 }
 async function auKopieren(b){
   const t=auBefehl();
@@ -47,3 +47,7 @@ function renderAussen(){
 function auOeffnen(){ location.href=AU.da.adresse+'_aussen/#verwalten'; }
 FHEM.registerScreen({id:'aussen',render:()=>{ if(!AU.laedt&&AU.pfad&&Date.now()-(AU.zeit||0)>3000){ AU.zeit=Date.now(); auLaden(); } renderAussen(); },menu:{where:'settings',gruppe:'zugang',reihe:20,farbe:'ferien',icon:'ti-world',label:'Von unterwegs'}});
 Object.assign(window,{AU,renderAussen,auKopieren,auOeffnen});
+// Personen verwalten, sobald der Eingang eingerichtet ist
+FHEM.registerScreen({id:'aussenpersonen',render:()=>{ try{ location.href=JSON.parse(geraetZu(CFG_DEVICE).Readings.aussen.Value).adresse+'_aussen/#verwalten'; }catch{ goScreen('aussen'); } },
+  menu:{where:'settings',gruppe:'zugang',reihe:30,farbe:'licht',icon:'ti-users',label:'Personen',wenn:()=>!!geraetZu(CFG_DEVICE)?.Readings?.aussen?.Value}});
+FHEM.registerFunktion('zugang',{});

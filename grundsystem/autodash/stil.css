@@ -134,7 +134,7 @@ label.field-label{display:block}.b-zeile input[type=checkbox]{width:23px;height:
 .gp-absenk{margin-bottom:12px;color:var(--t1);font-family:var(--font)}.gp-absenk b{font-size:15.5px}.gp-absenk small{color:var(--t2);font-size:13.5px;line-height:1.35}
 .b-zeile input[type=radio]{width:23px;height:23px;flex:none;accent-color:var(--prim)}
 
-#nv-knopf{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);box-sizing:border-box;padding:7px 7px 7px 18px;border-radius:30px;background:var(--auf-cont);color:var(--cont);font:500 15px var(--font);box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap}#nv-knopf>i{font-size:20px}#nv-knopf button{height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--cont);color:var(--auf-cont);font:600 15px var(--font);cursor:pointer}#nv-knopf button.zu{width:44px;padding:0;margin-left:-6px;background:none;color:inherit}
+#nv-knopf,#ub-lauf{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);box-sizing:border-box;padding:7px 7px 7px 18px;border-radius:30px;background:var(--auf-cont);color:var(--cont);font:500 15px var(--font);box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap}#nv-knopf>i{font-size:20px}#nv-knopf button{height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--cont);color:var(--auf-cont);font:600 15px var(--font);cursor:pointer}#nv-knopf button.zu{width:44px;padding:0;margin-left:-6px;background:none;color:inherit}
 @media(max-width:370px){#nv-knopf>i{display:none}#nv-knopf{font-size:14px;gap:8px}#nv-knopf button{padding:0 14px}}
 
 /* Wandthermostat */
@@ -143,3 +143,4 @@ label.field-label{display:block}.b-zeile input[type=checkbox]{width:23px;height:
 /* Überholte Messwerte, siehe functions/aktuell.js */
 #app .ak-alt .card-val,#app .ak-alt .b-wert{color:var(--t3);background:none}.ak-alt .temp-bar-fill{background:var(--t3)!important;opacity:.45}.ak-alt .b-ring b{color:var(--t3)}.ak-alt .b-ring .wert{stroke:var(--t3);opacity:.45}.ak-klein{display:block;color:var(--t1)}.gp-jetzt .ak-warn{color:var(--t1)}
 html.mode-dark input[type=time],html.mode-dark input[type=date]{color-scheme:dark}
+#ub-lauf{padding:14px 20px;white-space:normal;width:max-content;font-size:14px}

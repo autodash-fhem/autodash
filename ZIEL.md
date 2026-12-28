@@ -8,6 +8,7 @@ Daran messen wir jede neue Funktion:
 - Sie legt in FHEM normale Geräte an. Wer FHEM kennt, kann alles weiter ansehen und ändern.
 - Was jemand in FHEM selbst angelegt hat, ändert sie nur nach Rückfrage und so, dass es sich zurückholen lässt.
 - Sie erscheint erst, wenn die passenden Geräte da sind.
+- Sie ist ein Modul. Ins Grundsystem kommt nur, was jeder braucht, und es kennt kein einzelnes Modul beim Namen.
 
 ## Fahrplan
 
@@ -33,7 +34,7 @@ Daran messen wir jede neue Funktion:
 | Sonnenschutz komplett in AutoDash einrichten, ohne feste Gerätenamen | v102 |
 | Module und neue Versionen direkt aus dem Internet | v104 |
 | Vorausschauend heizen und Heizen nach Tagesablauf | v106 |
-| Grundsystem auf das Nötige verkleinern, der Rest als zuschaltbare Module | geplant |
+| Grundsystem auf das Nötige verkleinert, der Rest als zuschaltbare Module | v109 |
 | Zugang nur zum Bedienen oder Ansehen | offen |
 | Passwort im Heimnetz ändern | offen |
 

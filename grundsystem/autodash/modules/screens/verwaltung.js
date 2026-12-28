@@ -6,8 +6,8 @@
 const GV={v:'liste',weg:[],dev:'',suche:'',filter:'alle',an:new Set(),bestand:null,korb:null,wahl:{},fehler:'',laden:''};
 const E=escapeHtml, KORB_TAGE=30;
 const gvAttrEgal=/^(alias|comment|room|group|label|icon|sortby|webCmd|webCmdLabel|devStateIcon|devStateStyle|setList|readingList|userattr|widgetOverride|autodashRegel|autodashBlu|structexclude|verbose)$/;
-// Diese Namen stehen fest im Programm (Sonnenschutz, Zeitsteuerung, Ferien, Nachrichten)
-const GV_FEST=/^(Sonnenschutz|Benachrichtigungen|Ferienplaner|Anwesenheit|Anwesend|Heizabsenkung|Heizkomfort|Verlauf|Wetterbericht|AutoStand|Familienkalender|Heizungslernen)(\.|$)|^(Sommermodus|Tageszeit|Astro|Sonnen(auf|unter)gang\.Check|Rolladen\.Zeitsteuerung.*|RolladenTimer.*|AutoDash_Config|Dashboard_Modules)$/;
+// Diese Namen stehen fest im Programm; Funktionen nennen ihre über FHEM.on('fest',name=>Muster oder true)
+const GV_FEST=/^(Astro|AutoDash_Config|Dashboard_Modules)$/;
 const gvIstRegel=t=>RL_TYPEN.test(t);
 
 // ── Zugriff auf FHEM ─────────────────────────────────────
@@ -16,7 +16,9 @@ const gvIstRegel=t=>RL_TYPEN.test(t);
 const gvHex=s=>[...new TextEncoder().encode(s)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const gvAus=h=>new TextDecoder().decode(new Uint8Array((h||'').match(/../g)?.map(x=>parseInt(x,16))||[]));
 const GV_H='my $h=sub{my $x=shift//"";$x=Encode::encode("UTF-8",$x) if(utf8::is_utf8($x));unpack("H*",$x)};';
-const gvFest=n=>GV_FEST.test(n)||Object.values(ssQuellen()).includes(n);
+const gvFest=n=>GV_FEST.test(n)||FHEM.alle('fest',n).some(x=>x===true||x instanceof RegExp&&x.test(n));
+// Attribute, in denen Funktionen Geräte aufzählen: {attribut:[Funktion, Erklärung]}
+const gvAttrText=a=>Object.assign({},...FHEM.alle('attribute'))[a]||[a,a];
 async function gvTu(fn,text){
   const a=await gaPerl(`{my $x=pack("H*","${gvHex(text)}");$x=Encode::decode("UTF-8",$x) if($main::unicodeEncoding);my $r=${fn}(undef,$x);defined($r)?$r:""}`);
   if(a) throw new Error(a.replace(/<[^>]+>/g,' ').slice(0,300));
@@ -119,7 +121,7 @@ const gvWahl=r=>GV.wahl[r.n]||{was:gvVorschlag(r)};
 const gvOffen=()=>GV.betroffen.regeln.filter(r=>{ const w=gvWahl(r); return !w.was||(w.was==='tausch'&&!w.ziel); });
 async function gvRegelAendern(r,w,namen){
   if(w.was==='raus'){
-    if(r.p.modell&&rlBau(r.p.modell,r.n).typ!==r.t) await rgSchreiben(r.p.modell,r.n,r.attr.alias||'',true);
+    if(r.p.modell&&window.rgSchreiben&&rlBau(r.p.modell,r.n).typ!==r.t) await rgSchreiben(r.p.modell,r.n,r.attr.alias||'',true);
     else{ await gvTu('CommandModify',`${r.n} ${r.p.neu}`); if(r.p.modell) await gvTu('CommandAttr',`${r.n} autodashRegel ${JSON.stringify(r.p.modell)}`); }
   }else if(w.was==='tausch'){
     let def=r.def, modell=r.attr.autodashRegel; for(const n of namen){ def=rlTauschen(def,n,w.ziel); if(modell) modell=rlTauschen(modell,n,w.ziel); }
@@ -332,12 +334,11 @@ function gvGeraetHtml(){
   const n=GV.dev, d=gvDev(n); if(!d) return ['Gerät','',`<p class="ga-text">Dieses Gerät gibt es in FHEM nicht mehr.</p>`];
   const typ=detectNaturalType(d), b=GV.bestand?gvBetroffen([n]):null, p=gvProblem(d);
   const cfg=S.deviceConfig?.[n]||{}, an=(S.homePinnedDevices||[]).includes(n);
-  if(/^(Shelly|MQTT2_DEVICE)$/.test(d.Internals.TYPE)) blZuordnen().then(neu=>{ if(neu&&S.screen==='verwaltung'&&GV.v==='geraet'&&GV.dev===n) renderVerwaltung(); }).catch(()=>{});
-  const mehr=blZeilen(d);
+  const mehr=FHEM.alle('geraet.mehr',d).join('');
   return [gvTitel(n),[gvRaum(n)?.name||'Ohne Raum',gvSys(d)].join(', '),`
     ${p?`<div class="info-box warn">${E(p)}</div>`:''}
-    ${gpBedienung(n,typ.type,d)}${FHEM.alle('geraet.seite',n,typ.type,d).join('')}${gpKarte(n,typ.type)}${FHEM.run('geraet.verlauf',n)||''}
-    <div class="b-raster vier">${bMini('ti-pencil','rollo','Name, Raum','gvNamen()')}${bMini('ti-palette','regel','Anzeige',"gvZeige('anzeige')")}${typ.type==='shutter'&&sonnenschutzDevice()?bMini('ti-sun','licht','Sonnen&shy;schutz',"goScreen('sonnenschutz')"):''}${bMini('ti-git-branch','regel','Regeln'+(b?.regeln.length?` (${b.regeln.length})`:''),"gvZeige('benutzt')")}${bMini(cfg.locked?'ti-lock':'ti-lock-open','grau',cfg.locked?'Gesperrt':'Sperren',`gvSperren(${!cfg.locked})`,!!cfg.locked)}${bMini('ti-replace','sensor','Ersetzen','gvErsetzenStart()')}${S.adminMode?bMini('ti-code','grau','Technik','gvTechnik()'):''}${bMini('ti-trash','heiz','Entfernen',`gvLoeschenStart(['${n}'])`)}</div>
+    ${gpBedienung(n,typ.type,d)}${typ.type==='thermostat'?FHEM.run('heizung.geraet',n)||'':''}${gpAbgesenkt(n,typ.type)}${FHEM.alle('geraet.seite',n,typ.type,d).join('')}${FHEM.run('geraet.verlauf',n)||''}
+    <div class="b-raster vier">${bMini('ti-pencil','rollo','Name, Raum','gvNamen()')}${bMini('ti-palette','regel','Anzeige',"gvZeige('anzeige')")}${FHEM.alle('geraet.knopf',n,typ.type,d).join('')}${bMini('ti-git-branch','regel','Regeln'+(b?.regeln.length?` (${b.regeln.length})`:''),"gvZeige('benutzt')")}${bMini(cfg.locked?'ti-lock':'ti-lock-open','grau',cfg.locked?'Gesperrt':'Sperren',`gvSperren(${!cfg.locked})`,!!cfg.locked)}${bMini('ti-replace','sensor','Ersetzen','gvErsetzenStart()')}${S.adminMode?bMini('ti-code','grau','Technik','gvTechnik()'):''}${bMini('ti-trash','heiz','Entfernen',`gvLoeschenStart(['${n}'])`)}</div>
     ${mehr?gvListe(mehr):''}`,`<button class="icon-btn${an?' an':''}" aria-pressed="${an}" aria-label="Auf der Startseite anheften" onclick="gvAnheften(${!an});renderVerwaltung()">${bIcon(an?'ti-pin-filled':'ti-pin')}</button>`];
 }
 function gvSperren(an){ ensureDeviceConfig(GV.dev).locked=an; saveConfig(); renderVerwaltung(); }
@@ -415,11 +416,11 @@ function gvBenutztHtml(){
   const n=GV.dev, b=gvBetroffen([n]), z=x=>{ const y=gvZeile(x); return y?.attr.alias||x; }, plan=b.dazu.filter(x=>/^(WeekdayTimer|weekprofile)$/.test(gvZeile(x)?.t)), log=b.dazu.filter(x=>!plan.includes(x));
   const wert=(t,s)=>`<div class="ga-zeile gv-fest"><span><b>${E(t)}</b><small>${E(s)}</small></span></div>`;
   const dash=[...Object.entries(S.humidityMap||{}).filter(([,v])=>v===n).map(([k])=>wert(gvTitel(k),'Bekommt die Luftfeuchte von diesem Gerät'))];
-  const in1=[...plan.map(x=>wert(z(x),gvZeile(x).t==='weekprofile'?'Wochenplan':'Zeitplan')),...b.attrs.map(a=>wert(z(a.n),{mitglieder:'Sonnenschutz fährt dieses Gerät',raumZuordnung:'Sonnenschutz, Raumtemperatur',heizung:'Ferienplan'}[a.a]||a.a)),...dash];
+  const in1=[...plan.map(x=>wert(z(x),gvZeile(x).t==='weekprofile'?'Wochenplan':'Zeitplan')),...b.attrs.map(a=>wert(z(a.n),gvAttrText(a.a)[1])),...dash];
   return ['Wird benutzt in',`Alles, was „${gvTitel(n)}“ steuert oder auswertet`,`${in1.length?gvUeber('In AutoDash')+gvListe(in1.join('')):''}
-    ${b.regeln.length?gvUeber('Regeln')+gvListe(b.regeln.map(x=>gaZeile(x.attr.alias||x.n,gvRegelKurz(x),`rgOeffnen('${x.n}')`)).join('')):''}
+    ${b.regeln.length?gvUeber('Regeln')+gvListe(b.regeln.map(x=>gaZeile(x.attr.alias||x.n,gvRegelKurz(x),window.rgOeffnen?`rgOeffnen('${x.n}')`:`gvRegelOeffnen('${x.n}')`)).join('')):''}
     ${log.length+b.zeigt.length?gvUeber('Aufzeichnung und Anzeige')+gvListe([...log,...b.zeigt].map(x=>wert(z(x),gvZeile(x)?.t==='FileLog'?'Protokoll':gvZeile(x)?.t==='SVG'?'Diagramm':'Zeigt oder verrechnet Werte')).join('')):''}
-    ${!in1.length&&!b.regeln.length&&!log.length&&!b.zeigt.length?'<p class="ga-text">Dieses Gerät wird sonst nirgends benutzt.</p>':''}<button class="go-btn" onclick="rgNeu('${n}')">Neue Regel mit diesem Gerät</button>
+    ${!in1.length&&!b.regeln.length&&!log.length&&!b.zeigt.length?'<p class="ga-text">Dieses Gerät wird sonst nirgends benutzt.</p>':''}${window.rgNeu?`<button class="go-btn" onclick="rgNeu('${n}')">Neue Regel mit diesem Gerät</button>`:''}
     <p class="ga-text">Gesucht wird in allen Regeln, Gruppen, Zeitplänen und Einstellungen. In eigenem Programmcode zusammengesetzte Namen kann AutoDash nicht finden.</p>`];
 }
 
@@ -430,7 +431,7 @@ function gvLoeschenStart(namen){
 }
 function gvLoeschenHtml(){
   const l=GV.ziel, b=GV.betroffen, einer=l.length===1, t=einer?gvTitel(l[0]):`${l.length} Geräte`, r=b?.regeln||[], offen=b?gvOffen():[], mit=(GV.namen||[]).filter(n=>!l.includes(n)&&S.selectedIds.has(n));
-  const auto=b?[b.dazu.some(x=>/^(WeekdayTimer|weekprofile)$/.test(gvZeile(x)?.t))?'Zeitpläne':'',b.attrs.some(a=>a.a!=='heizung')?'Sonnenschutz':'',b.attrs.some(a=>a.a==='heizung')?'Ferienplan':''].filter(Boolean):[], logs=b?.dazu.some(x=>gvZeile(x)?.t==='FileLog');
+  const auto=b?[b.dazu.some(x=>/^(WeekdayTimer|weekprofile)$/.test(gvZeile(x)?.t))?'Zeitpläne':'',...new Set(b.attrs.map(a=>gvAttrText(a.a)[0]))].filter(Boolean):[], logs=b?.dazu.some(x=>gvZeile(x)?.t==='FileLog');
   return [`${t} entfernen`,einer?'':l.slice(0,5).map(gvTitel).join(', ')+(l.length>5?' …':''),`
     ${gvRadio('Nur ausblenden','Verschwindet aus dem Dashboard. Zeitpläne und Regeln laufen weiter.',!GV.ganz,"GV.ganz=false;renderVerwaltung()",'gv-e')}
     ${gvRadio('Ganz löschen',`Entfernt ${einer?'das Gerät':'die Geräte'} aus FHEM. ${KORB_TAGE} Tage lang kannst du ${einer?'es':'sie'} zurückholen.`,GV.ganz,"GV.ganz=true;renderVerwaltung()",'gv-e')}

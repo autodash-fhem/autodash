@@ -184,14 +184,14 @@ function cardThermostat(name,alias,icon,st){
   const btnRow=isVirtual
     ? `<div class="thermo-btns">
       <button onclick="setThermoPreset('${name}','night')" aria-label="Nachtabsenkung"><i class="ti ti-moon" aria-hidden="true"></i>Nachtabsenkung</button>
-      <button class="icon-only" onclick="openWeekProfile('${name}')" title="Wochenplan" aria-label="Wochenplan"><i class="ti ti-calendar-time" aria-hidden="true"></i></button>
+      ${window.openWeekProfile?`<button class="icon-only" onclick="openWeekProfile('${name}')" title="Wochenplan" aria-label="Wochenplan"><i class="ti ti-calendar-time" aria-hidden="true"></i></button>`:''}
     </div>`
     : `<div class="thermo-btns">
       <button class="${isAutoMode?'active':''}" onclick="setThermoMode('${name}','auto')" aria-label="Automatik"><i class="ti ti-refresh" aria-hidden="true"></i>Auto</button>
       <button class="${isManualMode?'active':''}" onclick="setThermoMode('${name}','manual')" aria-label="Manuell"><i class="ti ti-hand-stop" aria-hidden="true"></i>Manuell</button>
       <button class="icon-only" onclick="setThermoPreset('${name}','night')" title="Nachtabsenkung" aria-label="Nachtabsenkung"><i class="ti ti-moon" aria-hidden="true"></i></button>
       <button class="icon-only" onclick="setThermoPreset('${name}','day')" title="Tag" aria-label="Tag"><i class="ti ti-sun" aria-hidden="true"></i></button>
-      <button class="icon-only" onclick="openWeekProfile('${name}')" title="Wochenplan" aria-label="Wochenplan"><i class="ti ti-calendar-time" aria-hidden="true"></i></button>
+      ${window.openWeekProfile?`<button class="icon-only" onclick="openWeekProfile('${name}')" title="Wochenplan" aria-label="Wochenplan"><i class="ti ti-calendar-time" aria-hidden="true"></i></button>`:''}
     </div>`;
 
   // Luftfeuchte vom zugehörigen Shelly-Sensor (nur bei virtuellen ThV-Geräten)

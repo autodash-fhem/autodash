@@ -1,11 +1,12 @@
 {
  "art": "funktion",
  "id": "heizkomfort",
- "version": "1",
+ "version": "2",
  "braucht": 79,
  "titel": "Komfort-Knopf",
  "text": "Ein Tipp heizt den Raum eine Stunde länger auf deine Komfort-Temperatur",
  "hinweise": [
+  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Jeder Tipp heizt einen Raum eine Stunde länger auf deine Komfort-Temperatur",
   "Die Temperatur ist je Heizkörper einstellbar, voreingestellt sind 20°",
   "Danach gilt von selbst wieder der Heizplan"

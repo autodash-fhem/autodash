@@ -1,0 +1,17 @@
+{
+ "art": "funktion",
+ "id": "werkzeuge",
+ "version": "1",
+ "braucht": 109,
+ "titel": "Werkzeugkasten",
+ "text": "Für Fortgeschrittene: Protokolle, fhem.cfg, Serverdaten, FHEM-Befehle",
+ "hinweise": [
+  "Protokolle, fhem.cfg, Serverdaten, Mail und FHEM-Befehle an einem Ort",
+  "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"
+ ],
+ "geraete": [],
+ "bisher": {
+  "bis": 108,
+  "wenn": ""
+ }
+}

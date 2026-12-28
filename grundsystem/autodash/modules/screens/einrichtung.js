@@ -2,7 +2,7 @@
 // und Extras. Später zeigt dieselbe Seite, was eingestellt ist, und jeder Punkt lässt sich
 // einzeln ändern. Alles wird sofort gespeichert, es gibt keinen eigenen Zwischenstand.
 const E=escapeHtml;
-const EN={s:'start',reihe:false,erst:false,orte:null,ort:'',lage:null,fehler:'',laden:'',auf:new Set(),q:'',hand:false,war:new Set()};
+const EN={s:'start',reihe:false,erst:false,orte:null,ort:'',lage:null,fehler:'',laden:'',auf:new Set(),q:'',hand:false,war:new Set(),module:null,modWahl:new Set()};
 const EN_WEG=['zuhause','geraete','raeume','aussehen','extras'];
 
 // Kopf mit den Eckdaten der Anlage; zahlen = [[Wert, Bezeichnung],…]
@@ -26,10 +26,10 @@ function enStand(k){
     geraete:()=>[ids.length?viele(ids.length,'Gerät','Geräte')+' im Dashboard':'Noch keine Geräte',!!ids.length],
     raeume:()=>[S.rooms.length?viele(S.rooms.length,'Raum','Räume')+(ohne?`, ${viele(ohne,'Gerät','Geräte')} ohne Raum`:''):'Noch keine Räume',!!S.rooms.length],
     aussehen:()=>[`${{light:'Hell',dark:'Dunkel'}[S.themeMode]||'Hell und dunkel wie das Gerät'}, Start als ${S.startAnsicht==='haus'?'Stockwerke':'Kacheln'}`,true],
-    extras:()=>[enExtras().map(m=>m.label.replace(/&shy;/g,'')).slice(0,3).join(', ')+' und mehr',true]
+    extras:()=>[enExtras().map(m=>m.label.replace(/&shy;/g,'')).slice(0,3).join(', ')||'Module auswählen',true]
   }[k]();
 }
-const EN_TITEL={zuhause:['Name und Standort','ti-map-pin','grau'],geraete:['Geräte','ti-devices','grau'],raeume:['Räume','ti-layout-grid','grau'],aussehen:['Darstellung','ti-contrast','grau'],extras:['Weitere Funktionen','ti-adjustments-horizontal','grau']};
+const EN_TITEL={zuhause:['Name und Standort','ti-map-pin','grau'],geraete:['Geräte','ti-devices','grau'],raeume:['Räume','ti-layout-grid','grau'],aussehen:['Darstellung','ti-contrast','grau'],extras:['Module','ti-adjustments-horizontal','grau']};
 
 // ── Rahmen ──
 function renderEinrichtung(){
@@ -73,7 +73,7 @@ function enStart(){
     const n=S.allDevices.filter(gaRelevant).length;
     return enKopf('AutoDash einrichten','Fünf Schritte. Jede Angabe lässt sich später ändern.',[['Verbunden','FHEM'],[n,n===1?'Gerät erkannt':'Geräte erkannt']])+`<div class="b-seite en-seite">
     ${EN.fehler?`<div class="info-box err" role="alert">${E(EN.fehler)}</div>`:''}
-    ${z(EN_WEG.map((k,i)=>`<div class="en-z"><i class="en-nr">${i+1}</i><span><b>${EN_TITEL[k][0]}</b><small>${{zuhause:'Grundlage für Sonnenauf- und -untergang',geraete:'Auswahl für das Dashboard',raeume:'Zuordnung der Geräte',aussehen:'Hell oder dunkel, Farbe, Startseite',extras:'Zeitpläne, Ferien, Fernzugriff'}[k]}</small></span></div>`).join(''))}</div>
+    ${z(EN_WEG.map((k,i)=>`<div class="en-z"><i class="en-nr">${i+1}</i><span><b>${EN_TITEL[k][0]}</b><small>${{zuhause:'Grundlage für Sonnenauf- und -untergang',geraete:'Auswahl für das Dashboard',raeume:'Zuordnung der Geräte',aussehen:'Hell oder dunkel, Farbe, Startseite',extras:'Zeitpläne, Regeln, Fernzugriff und mehr'}[k]}</small></span></div>`).join(''))}</div>
     <div class="en-fuss"><button class="go-btn" ${EN.laden?'disabled':''} onclick="enLos()">${EN.laden||'Einrichtung starten'}</button></div>`;
   }
   const zeile=(ic,t,w,js,fehlt)=>`<button class="en-z" onclick="${js}">${bIcon(ic)}<span><b>${t}</b><small${fehlt?' class="fehlt"':''}>${E(w)}</small></span>${bIcon('ti-chevron-right')}</button>`;
@@ -188,8 +188,20 @@ function enAussehen(){
     <button class="b-text" onclick="enWeg('theme')">Mehr Farben und Abstände</button>
     ${bUeber('Temperatur draußen')}${aussenWahl(dashListen()).replace(/^<div class="b-ueber">.*?<\/div>/,'')}`];
 }
+// Module, die es gibt und die hier noch fehlen; ausgewählt wird gesammelt, geladen in einem Schritt
+function enModule(){
+  if(!EN.module){ if(!EN.holt){ EN.holt=true; gaAngebote().then(l=>{ EN.module=l; EN.holt=false; if(S.screen==='einrichtung'&&EN.s==='extras') renderEinrichtung(); }); } return '<p class="ga-text">Die Liste der Module wird geladen …</p>'; }
+  const l=EN.module.filter(a=>!a.da&&!a.zuNeu&&!a.nurAufWunsch).sort((a,b)=>b.passt-a.passt), n=EN.modWahl.size;
+  if(!l.length) return EN.module.length?'':'<div class="info-box warn">Die Liste der Module ist gerade nicht erreichbar. Du findest sie später unter „Mehr, Updates“.</div>';
+  return `${bUeber('Module dazuholen')}<p class="ga-text">Nimm nur, was du brauchst. Alles lässt sich später ergänzen oder wieder entfernen.</p>
+    <div class="b-karte b-liste">${l.map(a=>`<div class="b-zeile"><span class="b-haupt"><span><b>${E(a.titel)}</b><small style="white-space:normal">${E(a.text)}${a.passt?'':' (Du hast noch kein passendes Gerät.)'}</small></span></span>${bSchalter(EN.modWahl.has(a.id),E(a.titel),`enModul('${a.id}',this.checked)`)}</div>`).join('')}</div>
+    <button class="btn-primary" id="en-mod" ${n?'':'disabled'} onclick="enModuleHolen()">${enModText()}</button>`;
+}
+const enModText=()=>EN.modWahl.size?`${viele(EN.modWahl.size,'Modul','Module')} laden`:'Noch nichts ausgewählt';
+function enModul(id,an){ EN.modWahl[an?'add':'delete'](id); const b=$('en-mod'); b.disabled=!EN.modWahl.size; b.textContent=enModText(); }
+async function enModuleHolen(){ const l=[...EN.modWahl]; EN.modWahl.clear(); goScreen('updates'); scrollTo(0,0); await upHolen(l); }
 function enExtrasSeite(){
-  return ['Optional',`${enExtras().map(m=>`<button class="b-breit" onclick="enWeg('${m.id}')">${bFleck(m.icon||'ti-puzzle',m.farbe||'grau')}<span><b>${m.label}</b><small>${E((typeof m.stand==='function'&&m.stand())||m.sub||{webapp:'AutoDash auf den Startbildschirm legen',aussen:'Sicher von unterwegs bedienen'}[m.id]||'')}</small></span>${bIcon('ti-chevron-right')}</button>`).join('')}`];
+  return ['Optional',`${enExtras().map(m=>`<button class="b-breit" onclick="enWeg('${m.id}')">${bFleck(m.icon||'ti-puzzle',m.farbe||'grau')}<span><b>${m.label}</b><small>${E((typeof m.stand==='function'&&m.stand())||m.sub||{webapp:'AutoDash auf den Startbildschirm legen',aussen:'Sicher von unterwegs bedienen'}[m.id]||'')}</small></span>${bIcon('ti-chevron-right')}</button>`).join('')}${enModule()}`];
 }
 // Andere Seiten öffnen; ihr Zurück führt wieder hierher (siehe goScreen)
 function enWeg(id){ S.zurueckZu='einrichtung'; goScreen(id); scrollTo(0,0); }
@@ -200,4 +212,4 @@ function enFertig(){
 }
 FHEM.registerScreen({id:'einrichtung',render:renderEinrichtung});
 Object.assign(window,{EN,enKopf});
-[renderEinrichtung,enGeh,enOeffnen,enZurueck,enWeiter,enLos,enNameSetzen,enSuchen,enOrtNehmen,enHand,enGeraeteListe,enGeraet,enAlle,enGeraetNeu,enRaumNeu,enRaumName,enRaumWeg,enRaumGeraete,enWeg].forEach(f=>{ window[f.name]=f; });
+[renderEinrichtung,enModul,enModuleHolen,enGeh,enOeffnen,enZurueck,enWeiter,enLos,enNameSetzen,enSuchen,enOrtNehmen,enHand,enGeraeteListe,enGeraet,enAlle,enGeraetNeu,enRaumNeu,enRaumName,enRaumWeg,enRaumGeraete,enWeg].forEach(f=>{ window[f.name]=f; });

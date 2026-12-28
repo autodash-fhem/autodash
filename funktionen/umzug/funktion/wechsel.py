@@ -131,7 +131,7 @@ def main():
         status('tauschen')
         zeit = time.strftime('%Y%m%d-%H%M%S')
         fern([*innen, 'bash', '-s'], f'''set -e
-rm -rf {ORDNER}.umzug/{FEST['web']}/umzug/fertig.json
+rm -rf {ORDNER}.umzug/{FEST['web']}/erweiterungen/umzug/fertig.json
 chown -R fhem:dialout {ORDNER}.umzug; chmod 755 {ORDNER}.umzug
 [ ! -e {ORDNER} ] || mv {ORDNER} {ORDNER}.vor-umzug-{zeit}
 mv {ORDNER}.umzug {ORDNER}
@@ -140,7 +140,7 @@ mv {ORDNER}.umzug {ORDNER}
         if ipmit:
             for w in (alt['ip'], alt['gw']):
                 pruef(r'(\d{1,3}\.){3}\d{1,3}', w)
-        werte = {'ORDNER': ORDNER, 'ZIEL': f"{ORDNER}/{FEST['web']}/umzug/fertig.json", 'CT': ct, 'WEB': web, 'IP': alt['ip'] if ipmit else '', 'NETZ': pruef(r'\d{1,2}', alt['netz']) if ipmit else '', 'GW': alt['gw'] if ipmit else '',
+        werte = {'ORDNER': ORDNER, 'ZIEL': f"{ORDNER}/{FEST['web']}/erweiterungen/umzug/fertig.json", 'CT': ct, 'WEB': web, 'IP': alt['ip'] if ipmit else '', 'NETZ': pruef(r'\d{1,2}', alt['netz']) if ipmit else '', 'GW': alt['gw'] if ipmit else '',
                  'NUTZER': nutzer, 'STICKS': ' '.join(pruef(r'/dev/[\w./:+-]+', s['pfad']) for s in alt['sticks'])}
         with open(f'/usr/local/lib/{MARKE}/abschluss.sh', encoding='utf-8') as f:
             skript = f.read()

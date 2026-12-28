@@ -1,16 +1,21 @@
 {
  "art": "funktion",
  "id": "sonnenschutz",
- "version": "1",
- "braucht": 102,
+ "version": "2",
+ "braucht": 109,
  "titel": "Sonnenschutz",
  "text": "Fährt Rollläden bei Sonne und Hitze herunter und danach wieder hoch",
  "hinweise": [
+  "Alles zum Sonnenschutz steckt jetzt in diesem Modul, das Grundsystem kommt ohne aus",
   "Fährt Rollläden an heißen Tagen zu, sobald die Sonne auf ihr Fenster scheint, und danach wieder auf",
   "Einrichten mit wenigen Tipps: Fühler wählen, Fenster den Himmelsrichtungen zuordnen, fertig",
   "Klappt auch ohne eigenen Außenfühler, dann mit Werten vom Wetterdienst"
  ],
  "geraete": [
   "shutter"
- ]
+ ],
+ "bisher": {
+  "bis": 108,
+  "wenn": "Sonnenschutz"
+ }
 }

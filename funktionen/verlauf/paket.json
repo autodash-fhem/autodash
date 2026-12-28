@@ -1,11 +1,12 @@
 {
  "art": "funktion",
  "id": "verlauf",
- "version": "3",
+ "version": "4",
  "braucht": 81,
  "titel": "Verlauf",
  "text": "Zeichnet Messwerte auf und zeigt sie als Kurven",
  "hinweise": [
+  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Kurze Lücken bis 6 Stunden werden gepunktet überbrückt, als geschätzt gekennzeichnet",
   "Auf Wunsch die Außenwerte des Wetterdienstes dazu, auch für frühere Jahre",
   "Kurven für Temperatur, Luftfeuchte und andere Messwerte: Tag, Woche, Monat und Jahr",

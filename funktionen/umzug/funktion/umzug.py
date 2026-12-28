@@ -213,7 +213,7 @@ def pruefen():
     if not re.fullmatch(r'[\w@.-]+\.service', dienst):
         raise Fehler('Alter Server: FHEM läuft dort nicht als Dienst, damit kann AutoDash es nicht anhalten.')
     alt['dienst'] = dienst
-    oben = os.path.dirname(HIER)
+    oben = os.path.dirname(os.path.dirname(HIER))  # …/erweiterungen/umzug
     if not oben.startswith(alt['ordner'] + '/') or not re.fullmatch(r'[\w./-]+', oben):
         raise Fehler('AutoDash liegt nicht im Ordner von FHEM, damit geht der Umzug nicht.')
     teil = {}

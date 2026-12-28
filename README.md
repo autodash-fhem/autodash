@@ -27,6 +27,26 @@ Der Rest läuft im Browser. FHEM wird mitinstalliert, wenn es noch fehlt. Ein vo
 
 > Der Installer ist neu und bisher nur in einer Testumgebung gelaufen, noch nicht auf einem echten Raspberry Pi.
 
+## Grundsystem und Module
+
+Das Grundsystem kann nur, was jeder braucht: Verbindung zu FHEM, Geräte anzeigen und bedienen, Geräte verwalten, Räume, Startseite, Einrichtung und Updates. Alles andere ist ein Modul in `funktionen/<id>/` und lässt sich einzeln laden, ausschalten und entfernen, zum Beispiel Zeitpläne, Regeln, Sonnenschutz, WLAN-Geräte, Funkgeräte, Wetter oder der Werkzeugkasten.
+
+Das Grundsystem kennt kein einzelnes Modul. Module melden sich an festen Plätzen an:
+
+| Platz | Zweck |
+|---|---|
+| `FHEM.registerScreen({id, render, menu, bereich})` | eigene Seite, auf Wunsch mit Kachel unter „Automatik“, „Mehr“ oder im Werkzeugkasten |
+| `FHEM.registerDeviceType(…)` | eigene Gerätekarte |
+| `FHEM.on('geraet.karte' / 'geraet.seite' / 'geraet.knopf' / 'geraet.mehr', …)` | Beiträge auf der Karte und der Seite eines Geräts |
+| `FHEM.on('start.karte', …)`, `FHEM.on('start.hinweis', …)` | Karte oder Hinweis auf der Startseite |
+| `FHEM.on('heute', …)`, `FHEM.on('automatik.kacheln', …)` | Tagesübersicht und Kacheln unter „Automatik“ |
+| `FHEM.on('aussen', …)` | Gerät mit der Außentemperatur |
+| `FHEM.on('rollo.vonHand', name => …)` | wird vor einer Fahrt von Hand gefragt, ob eine Automatik gleich gegensteuern würde |
+| `FHEM.on('fest', name => …)`, `FHEM.on('attribute', …)` | Namen, die sich nicht ändern dürfen, und Attribute, in denen Geräte stehen |
+| `GA.wege.<id>` | ein Weg, neue Geräte anzulernen |
+
+Angaben in `paket.json`: `braucht` (kleinste passende Version des Grundsystems), `brauchtModule`, `geraete` (Vorschlag nur bei passenden Geräten), `bereich` und `suche` (Suchwörter im Geräte-Assistenten), `nurAufWunsch` (wird nicht von selbst vorgeschlagen), `bisher` (steckte früher im Grundsystem und wird bei bestehenden Installationen einmal nachgeladen, siehe `functions/umstieg.js`).
+
 ## Von unterwegs nutzen
 
 In AutoDash unter „Mehr, Von unterwegs“ steht ein Befehl, der auf dem FHEM-Server einen Assistenten startet. Er richtet einen eigenen Eingang ein:
@@ -36,7 +56,7 @@ In AutoDash unter „Mehr, Von unterwegs“ steht ein Befehl, der auf dem FHEM-S
 - DynDNS (Strato, DuckDNS oder eine eigene Update-Adresse)
 - das Zertifikat auch ohne freien Port 80: Ein CNAME-Eintrag gibt die Prüfung an deSEC oder DuckDNS ab
 
-Alles liegt in `/etc/autodash-aussen`, `/usr/local/lib/autodash-aussen`, `/var/lib/autodash-aussen*` und den Diensten `autodash-aussen*`. FHEM und vorhandene Webserver bleiben unverändert, der Assistent entfernt auf Wunsch alles wieder. Die Quellen stehen in `grundsystem/autodash/aussen/`.
+Alles liegt in `/etc/autodash-aussen`, `/usr/local/lib/autodash-aussen`, `/var/lib/autodash-aussen*` und den Diensten `autodash-aussen*`. FHEM und vorhandene Webserver bleiben unverändert, der Assistent entfernt auf Wunsch alles wieder. Die Quellen stehen in `funktionen/zugang/funktion/aussen/`.
 
 > Bisher nur in einer Testumgebung gelaufen, noch nicht an einem echten Internetanschluss.
 

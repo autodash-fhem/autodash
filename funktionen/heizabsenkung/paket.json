@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "heizabsenkung",
- "version": "2",
+ "version": "3",
  "braucht": 79,
  "brauchtModule": [
   "anwesenheit"
@@ -9,6 +9,7 @@
  "titel": "Heizung bei Abwesenheit",
  "text": "Senkt Räume ab, solange niemand da ist, und heizt zur Rückkehr wieder",
  "hinweise": [
+  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Neu: Uhrzeit, zu der es spätestens wieder warm ist, je einmal für Werktage, Samstag und Sonntag",
   "Senkt Räume ab, solange niemand da ist, und heizt bei der Rückkehr wieder nach Plan",
   "Nutzt die Messwerte aus „Heizung lernen“, sobald es sie gibt, sonst gilt eine feste Temperatur"

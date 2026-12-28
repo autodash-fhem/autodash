@@ -22,7 +22,7 @@ async function pollAll(){
     if(!S.selectedIds.has(id)) S.deviceStates[id]=await readState(id);
   }
   // Außenfühler und Sonnenzeiten stehen auf der Startseite, auch ohne Auswahl als Gerät
-  for(const id of ['Astro',S.aussenSensor||ssAussen()])
+  for(const id of ['Astro',S.aussenSensor||FHEM.run('aussen')])
     if(id&&!S.selectedIds.has(id)&&!mappedSensors.has(id)&&S.allDevices.some(d=>d.Internals?.NAME===id)) S.deviceStates[id]=await readState(id);
   if(S.screen==='dash') renderDash();
 }

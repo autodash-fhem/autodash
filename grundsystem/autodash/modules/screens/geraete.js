@@ -5,8 +5,15 @@
 // in der Konfiguration: Dort würde ein noch offenes altes AutoDash sie löschen.
 // Der von Hand gewählte Typ steht am Gerät selbst, im Attribut autodashTyp.
 const GA={v:'start',neu:[],bekannt:null,suche:'',spaeter:'',
-  // Weitere Seiten (geraete-funk.js): Funktion -> [Titel, Untertitel, HTML, Zurück-Befehl]
-  seiten:{},geholt:new Set()};
+  // Weitere Seiten von Modulen: Name -> Funktion, die [Titel, Untertitel, HTML, Zurück-Befehl] liefert
+  seiten:{},geholt:new Set(),
+  // Wege, auf denen ein Gerät zu FHEM kommt. Jeder Weg ist ein Modul und meldet sich hier an:
+  // GA.wege.<id>={reihe, zeilen:()=>HTML, such:[{s:Suchwörter, t:Titel, x:Erklärung, wiki, knopf, js}]}
+  wege:{},module:null};
+const gaWege=()=>Object.entries(GA.wege).sort((a,b)=>(a[1].reihe??50)-(b[1].reihe??50));
+// Wege, die es als Modul gibt, die hier aber noch nicht geladen sind
+const gaFehlend=()=>(GA.module||[]).filter(m=>m.bereich==='geraete'&&!m.da);
+function gaModuleHolen(){ if(GA.module||GA.holtModule) return; GA.holtModule=true; gaAngebote().then(l=>{ GA.module=l; GA.holtModule=false; if(S.screen==='geraete'&&GA.v==='start'&&document.activeElement?.id!=='ga-suche') renderGeraete(); }); }
 const GA_HILF=/^(notify|at|DOIF|dummy|weekprofile|WeekdayTimer|structure|sequence|watchdog|readingsGroup|readingsProxy|SVG|FileLog|DbLog|HTTPSRV|allowed|CUL|CUL_MAX|TCM|ZWDongle|SIGNALduino|HUEBridge|HMCCU|HMUARTLGW|HMLAN|VCCU|DWD_OpenData|Astro|holiday|weblink|cmdalias|logProxy|monitoring|MQTT2_CLIENT|FHEMAPP|Dashboard|MSGMail|HTTPMOD|FRITZBOX|FBAHAHTTP|FBAHA|XmlList|DOIFtools|RandomTimer|THRESHOLD|PID20|Heating_Control|average|statistics)$/;
 const GA_ECHT=/^(MQTT2_DEVICE|Shelly|CUL_HM|MAX|EnOcean|ZWave|HUEDevice|tradfri|IT|SOMFY|CUL_TCM97001|SD_WS\d*|SD_UT|SD_RSL|LaCrosse|HMCCUDEV|HMCCUCHN|FBDECT|DUOFERN|CUL_WS|CUL_EM|Hideki|OREGON|ESPEasy|XiaomiFlowerSens|FS20|FHT)$/;
 const GA_TYPEN=[['switch','Schalter'],['light','Licht'],['shutter','Rollladen'],['thermostat','Heizung'],['sensor','Sensor'],['button','Taster']];
@@ -218,70 +225,25 @@ async function gaInstallieren(id){
 }
 function gaAblehnen(id){ try{ localStorage.setItem('autodash_abgelehnt',JSON.stringify([...gaAbgelehnt(),id])); }catch{} GA.angebote=GA.angebote.filter(a=>a.id!==id); renderGeraete(); }
 
-// ── WLAN-Empfang ─────────────────────────────────────────
-async function gaWlanLesen(){
-  const r=(await fhemJson('jsonlist2 TYPE=(MQTT2_SERVER|allowed)')).Results||[], n=d=>d.Internals?.NAME;
-  const srv=r.find(d=>d.Internals?.TYPE==='MQTT2_SERVER'&&!/TEMPORARY/.test(JSON.stringify(Object.keys(d.Internals)))&&d.Internals.DEF);
-  if(!srv) return {an:false};
-  const zugang=r.find(d=>d.Internals?.TYPE==='allowed'&&d.Attributes?.basicAuth&&(d.Attributes.validFor||'').split(',').includes(n(srv)));
-  const pw=await gaPerl('{(getKeyValue("autodash_mqtt"))[1]//""}');
-  const ip=/^\d+(\.\d+){3}$/.test(new URL(S.fhemUrl,location.href).hostname)?new URL(S.fhemUrl,location.href).hostname
-    :await gaPerl('{my $s=IO::Socket::INET->new(Proto=>"udp",PeerAddr=>"192.0.2.1",PeerPort=>9); $s?$s->sockhost:""}');
-  return {an:true,name:n(srv),port:srv.Internals.DEF.split(' ')[0].replace(/^IPV6:/,''),global:/\bglobal\b/.test(srv.Internals.DEF),ip,geschuetzt:!!zugang,pw:zugang?pw:'',
-    verbunden:r.filter(d=>d.Internals?.TYPE==='MQTT2_SERVER'&&d.Internals.cid).map(d=>d.Internals.cid)};
-}
-async function gaWlan(){
-  GA.v='wlan'; if(!AL.an) AL.vorbei=false; GA.wlan=null; GA.fehler=''; renderGeraete();
-  try{ GA.wlan=await gaWlanLesen(); }catch(e){ GA.fehler=e.message; }
-  if(GA.v==='wlan') renderGeraete();
-}
-async function gaWlanEin(){
-  const z='abcdefghjkmnpqrstuvwxyz23456789', pw=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>z[x%z.length]).join('');
-  GA.laden=true; renderGeraete();
-  try{
-    // Erst der Passwortschutz, dann der offene Port
-    await gaOk('defmod allowed_WLAN allowed'); await gaOk('attr allowed_WLAN validFor WLAN_Geraete');
-    await gaOk(`set allowed_WLAN basicAuth geraete ${pw}`); await gaPerl(`{setKeyValue("autodash_mqtt","${pw}")}`);
-    await gaOk('define WLAN_Geraete MQTT2_SERVER 1883 global'); await gaOk('attr WLAN_Geraete autocreate simple'); await fhemPost('save');
-    GA.fehler='';
-  }catch(e){ GA.fehler='Der Empfang ließ sich nicht einschalten: '+e.message; }
-  GA.laden=false; const f=GA.fehler; await gaWlan(); GA.fehler=f; renderGeraete();
-}
-async function gaFehlersuche(){
-  GA.v='fehler'; GA.wlan=null; renderGeraete();
-  try{ GA.wlan=await gaWlanLesen(); await gaPruefen(); }catch(e){ GA.fehler=e.message; }
-  if(GA.v==='fehler') renderGeraete();
-}
-
 // ── Suche nach Hersteller ────────────────────────────────
-// weg: wlan = über den WLAN-Empfang, sonst nur Erklärung und Wiki
+// Was sich ohne eigenes Modul nicht einbinden lässt; der Rest kommt von den Wegen (GA.wege)
 const GA_SYSTEME=[
-  {s:'shelly blu bluetooth bthome',t:'Shelly BLU (Bluetooth)',x:'Braucht einen anderen Shelly als Empfänger, zum Beispiel ein Pro- oder Gen3-Gerät.',weg:'blu'},
-  {s:'shelly',t:'Shelly ohne MQTT',x:'AutoDash sucht ihn im WLAN. Am Shelly musst du nichts einstellen.',weg:'ip'},
-  {s:'shelly mqtt',t:'Shelly über MQTT',x:'Meldet jede Änderung sofort. Nötig für Batteriegeräte und Shellys mit mehreren Ausgängen.',weg:'wlan'},
-  {s:'tasmota nous sonoff delock athom gosund blitzwolf',t:'WLAN-Gerät mit Tasmota',x:'Klappt, wenn auf dem Gerät Tasmota läuft. Das ist eine freie Software, mit der es ohne Hersteller-Cloud auskommt. Manche Geräte werden so verkauft, zum Beispiel von Nous.',weg:'wlan'},
   {s:'tuya smart life smartlife',t:'Tuya, Smart Life',x:'Läuft normalerweise über die Cloud des Herstellers. AutoDash kann es nicht direkt einbinden.',wiki:'Tuya'},
-  {s:'zigbee ikea tradfri aqara osram ledvance innr',t:'Zigbee-Gerät',x:'Braucht einen Zigbee-Stick und das Programm Zigbee2MQTT. Dieses Programm verbindest du mit denselben Zugangsdaten wie ein WLAN-Gerät.',weg:'wlan',wiki:'Zigbee2MQTT'},
   {s:'philips hue',t:'Philips Hue',x:'Läuft über die Hue Bridge. Sie wird in FHEM als HUEBridge angelegt.',wiki:'Hue'},
   {s:'fritz fritzbox avm dect',t:'FRITZ!-Geräte',x:'Laufen über die FRITZ!Box. FHEM fragt sie über das Heimnetz ab.',wiki:'FRITZ!DECT'},
-  {s:'homematic ip hmip ccu raspberrymatic',t:'HomeMatic IP',x:'Braucht eine Zentrale, zum Beispiel eine CCU oder RaspberryMatic.',wiki:'HMCCU'},
-  {s:'homematic hm-',t:'HomeMatic (Funk)',x:'Braucht einen Funkstick für 868 MHz.',weg:'hm',wiki:'HomeMatic'},
-  {s:'max eq-3 eq3 cube',t:'MAX!-Heizkörperthermostat',x:'Braucht einen Funkstick für 868 MHz.',weg:'max',wiki:'MAX'},
-  {s:'enocean eltako',t:'EnOcean',x:'Braucht einen EnOcean-Stick.',weg:'eno',wiki:'EnOcean'},
-  {s:'z-wave zwave fibaro',t:'Z-Wave',x:'Braucht einen Z-Wave-Stick.',weg:'zw',wiki:'Z-Wave'},
-  {s:'somfy rts',t:'Somfy RTS',x:'Braucht einen Funkstick für 433 MHz. Die Motoren melden nichts zurück.',weg:'somfy',wiki:'Somfy'},
-  {s:'intertechno brennenstuhl steckdose funksteckdose',t:'Intertechno und ähnliche Funksteckdosen',x:'Brauchen einen Funkstick für 433 MHz und melden nichts zurück.',weg:'it',wiki:'Intertechno'}
+  {s:'homematic ip hmip ccu raspberrymatic',t:'HomeMatic IP',x:'Braucht eine Zentrale, zum Beispiel eine CCU oder RaspberryMatic.',wiki:'HMCCU'}
 ];
 const gaWiki=q=>'https://wiki.fhem.de/w/index.php?search='+encodeURIComponent(q);
+const gaSysteme=()=>[...gaWege().flatMap(([,w])=>w.such||[]),...gaFehlend().flatMap(m=>(m.suche||[]).map(x=>({...x,modul:m}))),...GA_SYSTEME];
 function gaTreffer(q){
   const w=q.toLowerCase().split(/\s+/).filter(x=>x.length>1); if(!w.length) return null;
-  return GA_SYSTEME.map(x=>({x,p:w.filter(y=>(x.s+' '+x.t.toLowerCase()).split(/[\s,!()]+/).some(z=>z&&(z.startsWith(y)||(z.length>2&&y.startsWith(z))))).length})).filter(o=>o.p).sort((a,b)=>b.p-a.p).map(o=>o.x).slice(0,3);
+  return gaSysteme().map(x=>({x,p:w.filter(y=>(x.s+' '+x.t.toLowerCase()).split(/[\s,!()]+/).some(z=>z&&(z.startsWith(y)||(z.length>2&&y.startsWith(z))))).length})).filter(o=>o.p).sort((a,b)=>b.p-a.p).map(o=>o.x).slice(0,3);
 }
 function gaSuche(v){ GA.suche=v; const z=$('ga-treffer'); if(z) z.innerHTML=gaTrefferHtml(); const r=$('ga-arten'); if(r) r.hidden=!!gaTreffer(v); }
 function gaTrefferHtml(){
   const t=gaTreffer(GA.suche); if(!t) return '';
   const wiki=q=>`<a class="back-btn ga-link" href="${E(gaWiki(q))}" target="_blank" rel="noopener">Im FHEM-Wiki nachsehen</a>`;
-  return t.map(x=>`<div class="dev-card"><h2 class="ga-h2">${E(x.t)}</h2><p class="ga-text">${E(x.x)}</p>${x.weg==='wlan'?'<button class="go-btn" onclick="gaWlan()">So verbinden</button>':x.weg==='ip'?'<button class="go-btn" onclick="ipZeige()">Shelly suchen</button>':x.weg?`<button class="go-btn" onclick="${x.weg==='blu'?"blZeige('')":x.weg==='somfy'||x.weg==='it'?`sdZeige('${x.weg}')`:`gaFunk('${x.weg}')`}">${x.weg==='blu'?'Sensoren suchen':x.weg==='somfy'||x.weg==='it'?'Anlegen':'Anlernen'}</button>`:''}${x.wiki?wiki(x.wiki):''}</div>`).join('')
+  return t.map(x=>`<div class="dev-card"><h2 class="ga-h2">${E(x.t)}</h2><p class="ga-text">${E(x.x)}</p>${x.modul?`<p class="ga-text">Dafür gibt es das Modul „${E(x.modul.titel)}“.</p><button class="go-btn" onclick="gaInstallieren('${E(x.modul.id)}')">Modul laden</button>`:x.js?`<button class="go-btn" onclick="${x.js}">${x.knopf}</button>`:''}${x.wiki?wiki(x.wiki):''}</div>`).join('')
     ||`<div class="dev-card"><h2 class="ga-h2">Das kennt AutoDash nicht</h2><p class="ga-text">Vielleicht unterstützt FHEM es trotzdem. Sieh im Wiki nach oder frag im Forum.</p>${wiki(GA.suche)}<button class="back-btn" onclick="gaHilfe()">Hilfe holen</button></div>`;
 }
 
@@ -356,13 +318,15 @@ function gaRaus(){ const z=S.zurueckZu; S.zurueckZu=''; z?goScreen(z):goHome(); 
 function renderGeraete(){
   if(S.screen!=='geraete') return;
   if(GA.v==='start'&&!GA.bekannt) gaPruefen().then(a=>{ if(a&&GA.v==='start') renderGeraete(); });
-  const leer=!S.selectedIds.size, V={start:gaStart,wlan:gaWlanHtml,einrichten:gaEinrichtenHtml,fertig:gaFertigHtml,fehler:gaFehlerHtml,hilfe:gaHilfeHtml,...GA.seiten};
-  const [h,sub,inhalt,eigen]=V[GA.v]();
-  const zur=eigen||GA.v==='start'?eigen||(leer&&!S.zurueckZu?'':'gaRaus()'):GA.v==='fehler'?'gaWlan()':GA.v==='hilfe'&&GA.hilfe.zurueck==='einrichten'?`gaOeffnen('${GA.hilfe.dev}')`:GA.v==='hilfe'&&GA.hilfe.zurueck==='fehler'?'gaFehlersuche()':"gaZeige('start')";
+  const leer=!S.selectedIds.size, V={start:gaStart,einrichten:gaEinrichtenHtml,fertig:gaFertigHtml,hilfe:gaHilfeHtml,...GA.seiten};
+  if(GA.v==='start') gaModuleHolen();
+  const [h,sub,inhalt,eigen]=(V[GA.v]||V.start)();
+  const zur=eigen||GA.v==='start'?eigen||(leer&&!S.zurueckZu?'':'gaRaus()'):GA.v==='hilfe'&&GA.hilfe.zurueck==='einrichten'?`gaOeffnen('${GA.hilfe.dev}')`:GA.v==='hilfe'&&GA.seiten[GA.hilfe.zurueck]?`gaZeige('${GA.hilfe.zurueck}')`:"gaZeige('start')";
   app.innerHTML=`<div class="dash-header" style="padding-bottom:.5rem"><div><h1 style="font-size:20px">${E(h)}</h1>${sub?`<div class="sub">${E(sub)}</div>`:''}</div>${zur&&GA.v!=='fertig'?`<button class="icon-btn" aria-label="Zurück" onclick="${zur}"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>`:''}</div>
   <div class="room-editor ga">${inhalt}${GA.fehler?`<div class="info-box err" role="alert">${E(GA.fehler)}</div>`:''}</div>`;
 }
 function gaStart(){
+  const ohneWeg=!gaWege().length&&!gaFehlend().length&&GA.module;
   const neu=GA.neu.filter(n=>!alGehoertZu(n)).map(gaDev).filter(Boolean), leer=!S.selectedIds.size;
   return [leer?'Willkommen':'Gerät hinzufügen',leer?'AutoDash ist bereit, jetzt fehlen nur noch Geräte':'',`
     ${alHinweis()}${neu.length?`<div class="field-label">Neu gefunden</div><div class="dev-card ga-liste">${neu.map(d=>gaZeile(gaModell(d)?.titel||gaTitel(d),d.Internals.NAME,`gaOeffnen('${d.Internals.NAME}')`)).join('')}</div>`:''}
@@ -370,37 +334,13 @@ function gaStart(){
     <input id="ga-suche" class="ga-feld" type="search" placeholder="Hersteller oder Modell" value="${E(GA.suche)}" oninput="gaSuche(this.value)" autocomplete="off">
     <div id="ga-treffer">${gaTrefferHtml()}</div>
     <div id="ga-arten" ${gaTreffer(GA.suche)?'hidden':''}><div class="field-label">Oder nach Art auswählen</div>
-      <div class="dev-card ga-liste">${gaZeile('Shelly ohne MQTT','Direkt über seine Adresse, AutoDash sucht ihn','ipZeige()')}${gaZeile('WLAN über MQTT','Shelly, Tasmota und andere','gaWlan()')}${gaZeile('Bluetooth über einen Shelly','Shelly BLU, BTHome',"blZeige('')")}${gaFunkZeilen()}${gaZeile('Über eine Bridge','Hue, FRITZ!Box, HomeMatic IP',"gaBridge()")}</div>
+      <div class="dev-card ga-liste">${gaWege().map(([,w])=>w.zeilen?.()||'').join('')}${gaFehlend().map(m=>gaZeile(m.titel,'Modul laden. '+m.text,`gaInstallieren('${m.id}')`)).join('')}${ohneWeg?'<p class="ga-text">WLAN- und Funkgeräte verbindest du über Module. Die Liste der Module ist gerade nicht erreichbar.</p>':''}${gaZeile('Über eine Bridge','Hue, FRITZ!Box, HomeMatic IP',"gaBridge()")}</div>
       <div class="dev-card ga-liste">${gaBeispieleDa()?gaZeile('Beispielgeräte löschen','Entfernt auch den Raum „Beispiele“','gaBeispiele(false)'):gaZeile('Erst mal umsehen','Beispielgeräte anlegen, jederzeit löschbar','gaBeispiele(true)')}</div></div>
     ${GA.laden?'<p class="ga-text">Einen Moment …</p>':''}
     <button class="back-btn" onclick="gaHilfe()">Mein Gerät ist nicht dabei</button>
     ${leer?`<button class="back-btn" onclick="S.pickAlle=true;goScreen('pick')">Aus allen FHEM-Einträgen wählen</button><button class="back-btn" onclick="goScreen('settings')">Einstellungen</button>`:''}`];
 }
-// Funk bietet der Assistent nach den Sticks an, die am FHEM-Server wirklich stecken
-let gaFunkLiest=false;
-function gaFunkZeilen(){
-  const l=window.FK?.lage;
-  if((!l||Date.now()-(l.zeit||0)>60000)&&!gaFunkLiest){ gaFunkLiest=true; fkLesen().then(x=>{ FK.lage=x; gaFunkLiest=false; }).catch(e=>{ console.warn('Funksticks:',e); setTimeout(()=>{ gaFunkLiest=false; },15000); }).finally(()=>{ if(GA.v==='start'&&document.activeElement?.id!=='ga-suche') renderGeraete(); }); }
-  if(!l) return gaZeile('Funk','AutoDash sieht nach, welche Sticks stecken …','gaFunk()');
-  const b=fkBereit(l); return gaZeile('Funk',b.length?b.map(k=>FK_SYS[k].t).join(', '):l.usb.length?'Ein neuer Stick wartet auf die Einrichtung':'Kein Funkstick angeschlossen','gaFunk()')+(l.sender.length?gaZeile('Fernbedienung nachbilden','Somfy, Intertechno',"gaZeige('sender')"):'');
-}
 function gaBridge(){ GA.suche='Hue FRITZ HMIP'; renderGeraete(); }
-function gaWlanHtml(){
-  const w=GA.wlan;
-  if(!w||GA.laden) return ['Gerät verbinden','','<p class="ga-text">Einen Moment …</p>'];
-  if(!w.an) return ['Gerät verbinden','',`<div class="dev-card"><h2 class="ga-h2">Empfang einschalten</h2><p class="ga-text">AutoDash richtet in FHEM einen Empfang für WLAN-Geräte ein und schützt ihn mit einem eigenen Passwort. Das ist nur einmal nötig.</p><button class="go-btn" onclick="gaWlanEin()">Einschalten</button></div>`];
-  const zug=w.geschuetzt?(w.pw?gaWert('Benutzer','geraete')+gaWert('Passwort',w.pw):gaWert('Benutzer','dein eigener')+gaWert('Passwort','dein eigenes')):gaWert('Benutzer','leer lassen')+gaWert('Passwort','leer lassen');
-  return ['Gerät verbinden','',`
-    <div class="field-label">Welches Gerät?</div>${gaChips([['neu','Shelly Plus, Pro, Gen3'],['alt','Älterer Shelly'],['tas','Tasmota']],GA.art||'neu','gaArt')}
-    <div class="dev-card"><ol class="ga-schritte">${(GA.art||'neu')==='neu'?gaSchritt(1,'Öffne die Webseite des Shelly oder seine Einstellungen in der App.')+gaSchritt(2,'Geh zu <b>Settings</b>, dann <b>MQTT</b>, und schalte es ein. Verschlüsselung (SSL) bleibt aus.')+gaSchritt(3,'Schalte auch <b>Generic status update over MQTT</b> ein.')+gaSchritt(4,'Trag diese Werte ein, speichere und starte den Shelly neu:')
-      :GA.art==='alt'?gaSchritt(1,'Öffne die Webseite des Shelly.')+gaSchritt(2,'Geh zu <b>Internet &amp; Security</b>, dann <b>Advanced – Developer Settings</b>.')+gaSchritt(3,'Schalte <b>MQTT</b> ein. Die Shelly-Cloud geht dabei aus.')+gaSchritt(4,'Trag diese Werte ein und speichere:')
-      :gaSchritt(1,'Öffne die Webseite des Geräts.')+gaSchritt(2,'Geh zu <b>Configuration</b>, dann <b>Configure MQTT</b>.')+gaSchritt(3,'Trag diese Werte ein und speichere. <b>Topic</b> bleibt, wie es ist:')}</ol>
-      <div class="ga-werte">${GA.art==='tas'?gaWert('Host',w.ip)+gaWert('Port',w.port):gaWert('Server',w.ip+':'+w.port)}${zug}</div></div>
-    ${w.global?'':'<div class="info-box warn">Dein Empfang nimmt nur Geräte auf diesem Server an. In FHEM fehlt dafür die Angabe „global“.</div>'}
-    ${AL.an||AL.neu.length?'':'<p class="ga-text">Tippe erst hier und speichere dann am Gerät. AutoDash nimmt 10 Minuten lang neue Geräte an.</p>'}${alBereich(600,'wlan','Auf mein Gerät warten','Warte auf dein Gerät …','Es erscheint hier von selbst.')}
-    <button class="back-btn" onclick="gaFehlersuche()">Es erscheint nicht</button>`];
-}
-function gaArt(a){ GA.art=a; renderGeraete(); }
 function gaEinrichtenHtml(){
   const n=GA.dev, d=gaDev(n), m=GA.modell;
   if(!d) return ['Gerät einrichten','',''];
@@ -446,15 +386,6 @@ function gaFertigHtml(){
     ${neu.length?`<div class="field-label">Noch neu</div><div class="dev-card ga-liste">${neu.map(x=>gaZeile(gaModell(x)?.titel||gaTitel(x),gaTitel(x),`gaOeffnen('${x.Internals.NAME}')`)).join('')}</div>`:''}
     <button class="go-btn" onclick="gaRaus()">${S.zurueckZu?'Weiter einrichten':'Zur Startseite'}</button><button class="back-btn" onclick="GA.suche='';gaZeige('start')">Weiteres Gerät hinzufügen</button>`];
 }
-function gaFehlerHtml(){
-  const w=GA.wlan; if(!w) return ['Gerät erscheint nicht','','<p class="ga-text">AutoDash sieht nach …</p>'];
-  const p=(ok,t,s)=>`<div class="ga-pruef"><i class="ti ${ok?'ti-check':'ti-x'}" style="color:${ok?'#3A7D44':'#B0451C'}" aria-hidden="true"></i><span><b>${t}</b><small>${s}</small></span><em>${ok?'In Ordnung':'Fehlt'}</em></div>`;
-  const v=w.verbunden||[];
-  return ['Gerät erscheint nicht','AutoDash hat nachgesehen',`<div class="dev-card ga-liste">${p(w.an,'Empfang eingeschaltet',w.an?'FHEM wartet auf Geräte':'Geh zurück und schalte ihn ein')}${w.an?p(v.length>0,v.length?`${v.length} ${v.length===1?'Gerät':'Geräte'} verbunden`:'Kein Gerät verbunden',v.length?E(v.slice(0,6).join(', ')):'Bei FHEM ist gerade nichts angemeldet'):''}</div>
-    ${GA.neu.length?`<div class="info-box ok">Inzwischen ist etwas da.</div><button class="go-btn" onclick="gaZeige('start')">Neue Geräte ansehen</button>`:''}
-    ${w.an?`<div class="field-label">Das liegt meist an einem dieser Punkte</div><div class="dev-card"><ol class="ga-schritte">${gaSchritt(1,`<b>Server</b> genau so eingetragen?<div class="ga-code">${E(w.ip+':'+w.port)}</div>`)}${gaSchritt(2,'<b>Benutzer</b> und <b>Passwort</b> genau übernommen, ohne Leerzeichen am Ende?')}${gaSchritt(3,'Ist das Gerät im <b>selben Netz</b> und nicht im Gast-WLAN?')}${gaSchritt(4,'Gerät nach dem Speichern <b>neu gestartet</b>?')}${v.length?gaSchritt(5,'Steht dein Gerät oben in der Liste, sendet aber nichts? Dann fehlt bei neueren Shellys <b>Generic status update over MQTT</b>.'):''}</ol></div>`:''}
-    <button class="go-btn" onclick="gaFehlersuche()">Noch einmal prüfen</button><button class="back-btn" onclick="gaHilfe()">Hilfe holen</button>`];
-}
 function gaHilfeHtml(){
   const h=GA.hilfe;
   return ['Hilfe holen','AutoDash ergänzt die technischen Angaben',`
@@ -467,5 +398,4 @@ function gaHilfeHtml(){
 
 FHEM.registerScreen({id:'geraete',render:renderGeraete});
 const gaModellVon=d=>gaModell(d)?.titel||'';
-Object.assign(window,{GA,GA_ECHT,GA_NICHT:GA_HILF,gaModellVon});
-[gaOk,gaPerl,gaMerken,gaTitel,gaNachladen,gaDev,gaChips,gaZeile,gaSchritt,renderGeraete,gaRelevant,gaPruefen,gaSpaeter,gaOeffnen,gaWaehlen,gaTyp,gaRichtung,gaTest,gaRaum,gaSpeichern,gaIgnorieren,gaAngebote,gaAbgelehnt,gaInstallieren,gaAblehnen,gaWlan,gaWlanEin,gaArt,gaFehlersuche,gaSuche,gaBridge,gaBeispiele,gaHilfe,gaHilfeFeld,gaHilfeText,gaKopieren,gaZeige,gaAnders,gaVorlagen,gaVorlagenListe,gaVorlageNehmen,gaMaske,gaRaus].forEach(f=>{ window[f.name]=f; });
+Object.assign(window,{GA,GA_ECHT,GA_NICHT:GA_HILF,gaModellVon,gaOk,gaPerl,gaMerken,gaTitel,gaNachladen,gaDev,gaChips,gaZeile,gaSchritt,renderGeraete,gaRelevant,gaPruefen,gaSpaeter,gaOeffnen,gaWaehlen,gaTyp,gaRichtung,gaTest,gaRaum,gaSpeichern,gaIgnorieren,gaAngebote,gaAbgelehnt,gaInstallieren,gaAblehnen,gaSuche,gaBridge,gaBeispiele,gaHilfe,gaHilfeFeld,gaHilfeText,gaKopieren,gaZeige,gaAnders,gaVorlagen,gaVorlagenListe,gaVorlageNehmen,gaMaske,gaRaus,gaWert,gaModell,gaSysteme,GA_SYSTEME});

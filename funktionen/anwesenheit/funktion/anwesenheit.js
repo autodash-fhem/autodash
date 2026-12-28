@@ -189,7 +189,7 @@ function awAnmelden(){
   const u=$('aw-u').value.trim(), p=$('aw-p').value, x=s=>[...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join(''); if(!p) return;
   return awLauf('Anmeldung wird geprüft …',async()=>{ const a=await gaPerl(`{setKeyValue("autodash_fritz_user",pack("H*","${x(u)}"));setKeyValue("autodash_fritz_pwd",pack("H*","${x(p)}"));""}`); if(a) throw new Error(a.slice(0,200)); if(AW.v==='start') await awTakt(); }).then(()=>{ if(AW.v==='person'&&!AW.fehler) return awSuchen(); });
 }
-function awRegel(w){ rgNeu(); RE.m.wenn.push({k:'geraet',g:AN,r:'state',w}); RE.von='anwesenheit'; renderRegeln(); }
+function awRegel(w){ if(!window.rgNeu){ gaInstallieren('regeln'); return; } rgNeu(); RE.m.wenn.push({k:'geraet',g:AN,r:'state',w}); RE.von='anwesenheit'; renderRegeln(); }
 
 FHEM.on('start.anwesend',()=>{
   const P=awDa()?awPersonen():[]; if(!P.length) return;
@@ -214,3 +214,4 @@ FHEM.registerFunktion('anwesenheit',{
     await gaPerl('{setKeyValue("autodash_fritz_user",undef);setKeyValue("autodash_fritz_pwd",undef);delete $data{AutoDash_Anwesenheit};""}'); await fhemPost('save');
   }
 });
+FHEM.on('fest',()=>/^(n\.)?(Anwesenheit|Anwesend)(\.|$)/); // Namen, die sich nicht ändern lassen

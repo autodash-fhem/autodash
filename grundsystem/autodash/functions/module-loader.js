@@ -61,12 +61,14 @@ async function loadFunktion(f){
   for(const d of f.dateien.filter(x=>x.endsWith('.js')))
     await import(new URL(`erweiterungen/${f.id}/${d}?v=${encodeURIComponent(f.version+'-'+(f.stand||''))}`,document.baseURI).href);
 }
+// Was eine andere Funktion braucht, kommt nach ihr
+function funktionenReihe(l){ const o=[], nimm=(f,weg=[])=>{ if(o.includes(f)||weg.includes(f.id)) return; (f.brauchtModule||[]).forEach(id=>{ const x=l.find(y=>y.id===id); if(x) nimm(x,[...weg,f.id]); }); o.push(f); }; l.forEach(f=>nimm(f)); return o; }
 // Jede Funktion lädt für sich: eine kaputte hält die anderen nicht auf
 async function loadFunktionen(){
   S.funktionsFehler={};
   let liste=[]; try{ liste=await readFunktionen(); }catch(e){ console.warn(e); }
   S.funktionsListe=liste; // Vergleichsstand für neue-version.js
-  for(const f of liste) if(f.an!==false&&!FUNKTIONEN_RUHEN.includes(f.id)){
+  for(const f of funktionenReihe(liste)) if(f.an!==false&&!FUNKTIONEN_RUHEN.includes(f.id)){
     try{ await loadFunktion(f); }catch(e){ S.funktionsFehler[f.id]=e.message; console.warn('Funktion '+f.id+' nicht geladen:',e); }
   }
 }

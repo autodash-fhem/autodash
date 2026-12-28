@@ -343,3 +343,4 @@ FHEM.registerFunktion('heizungslernen',{
 });
 window.HLS=HLS;
 [renderHeizungslernen,hlVergessen,hlRaeume,hlWerte,hlVorhersage,hlLaden].forEach(f=>{ window[f.name]=f; }); Object.assign(window,{hlStarten,hlVorheizen,hlRaumAn,hlVor,hlStand});
+FHEM.on('fest',()=>/^(n\.)?(Heizungslernen)(\.|$)/); // Namen, die sich nicht ändern lassen

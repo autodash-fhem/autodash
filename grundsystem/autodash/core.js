@@ -7,7 +7,7 @@ function escapeHtml(s){
 // index.html (core.js- und style.css-Referenz) halten! Nur BUILD_VERSION
 // hier zu ändern reicht NICHT aus, um core.js selbst cache-sicher neu zu
 // laden — das erledigen ausschließlich die Parameter in index.html.
-const BUILD_VERSION='2026-12-27-grundsystem-v108';
+const BUILD_VERSION='2026-12-27-grundsystem-v109';
 
 // ── Modul-Registry ───────────────────────────────────────
 // Geräteklassen, Screens, Themes und Iconpacks tragen sich hier ein,
@@ -207,6 +207,7 @@ function goScreen(s){
     if(s==='settings'&&b==='automatik'&&S.screen!=='automatik') s='automatik';
     if(s==='admin'&&S.screen==='updates') s='settings';
   }
+  if(s==='admin'&&!screenRegistry.admin) s='settings'; // ohne Modul Werkzeugkasten
   S.screen=s; clearInterval(S.pollTimer); clearInterval(S.clock);
   app.classList.toggle('wide', s==='admincfg'||s==='adminterm');
   render();

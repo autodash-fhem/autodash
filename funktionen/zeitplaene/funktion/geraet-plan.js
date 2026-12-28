@@ -1,8 +1,4 @@
-// Zeitplan direkt auf der Seite eines Geräts, mit Umschalter Normal | Ferien.
-// Den Ferienteil liefert die Funktion Ferienplaner über FHEM.on('geraet.ferien',
-// (name,typ)=>({gilt, bis, pausiert:[Zeitpläne], html})).
-const GP={an:'',dev:'',plan:{},holt:{}};
-const gpTag=()=>String(new Date().getDay());
+// Funktion Zeitpläne: der Plan auf der Seite eines Geräts.
 const gpMarke=(t,f)=>`<em class="b-marke fest f-${f}">${t}</em>`;
 // Zeiten eines WeekdayTimer für heute als Balken
 function gpBalken(timer,f){
@@ -44,16 +40,6 @@ function gpAnlegen(n){
   const an={}; shutterWeekdayTimers().filter(d=>d.Attributes?.disable!=='1').forEach(d=>{ const m=/^RolladenTimer(\d+)/.exec(d.Internals.NAME); if(m) an[m[1]]=(an[m[1]]||0)+1; });
   createProfileTimer(+(Object.entries(an).sort((a,b)=>b[1]-a[1])[0]?.[0]||1),n);
 }
-// Heizplan: MAX-Ventile melden ihn selbst, sonst steht er im Wochenprofil
-function gpPlanHolen(key,dev,profil,timer){
-  if(GP.holt[key]||GP.plan[key]) return; GP.holt[key]=true;
-  (async()=>{ let p=null; try{ const t=profil&&(await fhemGet(`get ${dev} profile_data ${profil}`)).trim(); if(t) p=JSON.parse(t); }catch{} if(!(p&&p.Mon)&&timer) p=await loadWeekdayTimerFallbackData(dev,timer); GP.plan[key]=p&&p.Mon?p:{leer:true}; delete GP.holt[key]; if(S.screen==='verwaltung'&&GV.v==='geraet') renderVerwaltung(); })();
-}
-function gpHeizBild(p){
-  const tag=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][+gpTag()], d=p?.[tag]; if(!d) return '';
-  // FHEM speichert zu jeder Temperatur das Ende, gezeichnet wird der Beginn
-  return bStufen(d.time.map((t,i)=>[i?bStd(d.time[i-1]):0,parseFloat(d.temp[i])]).filter(x=>x[0]<23.9));
-}
 // Wie viele Nachrichten warten auf den Funk? MAX darf nur 1 % der Zeit senden.
 const GQ={n:0,zeit:0};
 function gpWarteschlange(){
@@ -76,12 +62,6 @@ function gpAbweichung(n,p,neuSenden){
   const hand=/^man/.test(String(st.mode||'').toLowerCase());
   return box(`Laut Plan gelten jetzt ${bGrad(plan)}, das Ventil steht auf ${bGrad(w.soll)}${hand?', weil es von Hand gestellt ist':''}.${warten}`,`<button class="gv-knopf" onclick="setThermoMode('${n}','auto');showToast('Wird ans Ventil geschickt')">Plan jetzt anwenden</button>`);
 }
-// Hinweis, wenn der Raum wegen Abwesenheit kühler ist (liefert die Funktion Heizabsenkung)
-function gpAbgesenkt(n,typ){
-  const a=typ==='thermostat'&&FHEM.run('heizung.abgesenkt',n), v=!a&&typ==='thermostat'&&FHEM.run('heizung.vorheizen',n);
-  if(v&&!FHEM.alle('geraet.karte',n,typ,geraetZu(n)).length) return `<button class="b-breit gp-absenk" onclick="${v.js}">${bFleck('ti-flame','heiz')}<span><b>Heizt vor</b><small>${escapeHtml(v.text)}</small></span>${bIcon('ti-chevron-right')}</button>`;
-  return a?`<button class="b-breit gp-absenk" onclick="${a.js}">${bFleck('ti-temperature-minus','heiz')}<span><b>Gerade abgesenkt</b><small>${escapeHtml(a.text)}</small></span>${bIcon('ti-chevron-right')}</button>`:'';
-}
 function gpHeizung(n){
   const d=gvDev(n); let bild='';
   const N=FHEM.run('geraet.ferien',n,'thermostat')?.normal;
@@ -100,23 +80,9 @@ function gpKarte(n,typ){
   GP.leer=false; const an=GP.an, inhalt=an==='verreist'?V.html:an==='ferien'?F.html:typ==='shutter'?gpRolloNormal(n,F):gpHeizung(n);
   const marke=!F?'':an==='verreist'?gpMarke(V.gilt?'gilt gerade':V.wann,V.gilt?'ferien':'grau'):an==='ferien'?gpMarke(F.gilt?'gilt gerade':F.wann||'gilt in den Ferien',F.gilt?'ferien':'grau')
     :F.gilt||V?.gilt&&typ==='thermostat'?gpMarke(F.bis?'pausiert bis '+F.bis:'pausiert','ferien'):V?.gilt?gpMarke('gilt mit Versatz','ferien'):GP.leer?'':gpMarke('gilt gerade','rollo');
-  return `${typ==='thermostat'?FHEM.run('heizung.geraet',n)||'':''}${gpAbgesenkt(n,typ)}<div class="b-karte gp"><div class="b-zwei"><b>${typ==='shutter'?'Zeitplan':'Heizplan'}</b>${marke}</div>
+  return `<div class="b-karte gp"><div class="b-zwei"><b>${typ==='shutter'?'Zeitplan':'Heizplan'}</b>${marke}</div>
     ${F?bSeg([['normal','Normal','ti-home',"gpWechsel('normal')"],['ferien','Ferien','ti-beach',"gpWechsel('ferien')"],...(V?[['verreist','Verreist','ti-plane',"gpWechsel('verreist')"]]:[])],an,an==='normal'?'rollo':'ferien'):''}
     ${inhalt}</div>`;
 }
 function gpWechsel(a){ GP.an=a; const y=scrollY; renderVerwaltung(); scrollTo(0,y); }
-
-// Großes Bedienfeld oben auf der Seite
-function gpBedienung(n,typ,d){
-  const zu=S.deviceConfig?.[n]?.locked;
-  if(typ==='shutter'){ const p=rolloPct(n), so=isSomfy(n), pause=String(S.deviceStates[n]?.manuellUebersteuerung)==='1';
-    return `<div class="b-karte"><fieldset class="gp-rollo" ${zu?'disabled':''}>${bFenster(p,132,152)}<div><strong>${p===null?'–':Math.round(p)+' %'}</strong>${bRund('ti-arrow-up','Auf',`rolloFahr('${n}','auf')`,true)}${bRund(so?'My':'50','Zwischenstellung',`rolloFahr('${n}','my')`)}${bRund('ti-arrow-down','Zu',`rolloFahr('${n}','zu')`,true)}</div></fieldset>
-      ${pause?`<div class="b-zwei gp-pause"><small>Sonnenschutz pausiert, weil du von Hand gefahren bist</small><button class="gv-knopf" onclick="resetAutomatik('${n}');renderVerwaltung()">Wieder an</button></div>`:''}${extraFieldsHtml(n,S.deviceStates[n]||{})}${FHEM.alle('geraet.karte',n,typ,d).join('')}</div>`; }
-  if(typ==='thermostat'){ const w=thermoWerte(n), st=S.deviceStates[n]||{}, m=String(st.mode||st.controlMode||'').toLowerCase();
-    return `<div class="b-karte"><fieldset class="gp-heiz" ${zu?'disabled':''}>${bRund('ti-minus','Kälter',`thermoUm('${n}',-.5)`)}${bRing((isNaN(w.soll)?'–':bGrad(w.soll))+'<small>Ziel</small>',(w.soll-10)/20,'heiz',150,14,34)}${bRund('ti-plus','Wärmer',`thermoUm('${n}',.5)`,true)}</fieldset>
-      <p class="gp-jetzt">${isNaN(w.ist)?'':(a=>`<span class="${a?.alt?'ak-warn':''}">${bIcon(a?.alt?'ti-alert-triangle':'ti-temperature')}${a?.alt?`${bGrad(w.ist)}, zuletzt ${a.text}`:`jetzt ${bGrad(w.ist)}`}</span>`)(messAlter(n))}${isNaN(w.feuchte)?'':`<span>${bIcon('ti-droplet')}${Math.round(w.feuchte)} %</span>`}${w.heizt?`<span>${bIcon('ti-flame')}heizt</span>`:''}</p>
-      <fieldset class="gp-modus" ${zu?'disabled':''}>${w.virtuell?'':`<button aria-pressed="${m==='auto'}" onclick="setThermoMode('${n}','auto')">Nach Plan</button><button aria-pressed="${/^manu/.test(m)}" onclick="setThermoMode('${n}','manual')">Von Hand</button>`}<button onclick="setThermoPreset('${n}','night')">Absenken</button></fieldset>${extraFieldsHtml(n,st)}${FHEM.alle('geraet.karte',n,typ,d).join('')}</div>`; }
-  const mehr=FHEM.alle('geraet.karte',n,typ,d).join(''); return `<div class="gv-karte">${renderDevCard(d,typ)}</div>${mehr?`<div class="b-karte">${mehr}</div>`:''}`;
-}
-Object.assign(window,{GP});
-[gpFaehrtMit,gpGruppen,gpKarte,gpWechsel,gpAbweichung,gpBedienung,gpBalken,gpZeiten,gpAnlegen,gpPlanHolen,gpHeizBild].forEach(f=>{ window[f.name]=f; });
+Object.assign(window,{gpBalken,gpZeiten,gpFaehrtMit,gpGruppen,gpAnlegen,gpAbweichung,gpKarte,gpWechsel});

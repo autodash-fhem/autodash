@@ -1,11 +1,12 @@
 {
  "art": "funktion",
  "id": "wetter",
- "version": "5",
+ "version": "6",
  "braucht": 77,
  "titel": "Wetter",
  "text": "Vorhersage und Warnungen für deinen Ort",
  "hinweise": [
+  "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
   "Jeder Tag lässt sich zu einem stundengenauen Bericht aufklappen",
   "Quelle wählbar: Open-Meteo, Deutscher Wetterdienst oder wetter.com mit eigenem Schlüssel",
   "Knopf zur Seite deines Ortes auf wetter.com",

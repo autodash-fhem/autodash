@@ -1,0 +1,17 @@
+{
+ "art": "funktion",
+ "id": "regeln",
+ "version": "1",
+ "braucht": 109,
+ "titel": "Regeln",
+ "text": "Wenn etwas passiert, etwas anderes tun: Bewegung, Taster, Uhrzeit, Messwert",
+ "hinweise": [
+  "Regeln zusammenstellen und ändern, ohne FHEM-Befehle",
+  "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"
+ ],
+ "geraete": [],
+ "bisher": {
+  "bis": 108,
+  "wenn": ""
+ }
+}

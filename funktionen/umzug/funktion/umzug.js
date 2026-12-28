@@ -1,13 +1,13 @@
 // Screen-Modul: FHEM auf einen anderen Server umziehen (Werkzeugkasten).
-// Die Arbeit machen umzug/umzug.py (prüfen, vorbereiten, als Benutzer fhem), umzug/wechsel.py (umschalten,
-// als root auf dem alten Server) und umzug/abschluss.sh (auf dem neuen Server oder dem Proxmox-Wirt).
+// Die Arbeit machen umzug.py (prüfen, vorbereiten, als Benutzer fhem), wechsel.py (umschalten,
+// als root auf dem alten Server) und abschluss.sh (auf dem neuen Server oder dem Proxmox-Wirt).
 // Passwörter verschlüsselt der Browser mit einem Einmal-Schlüssel des Servers, so stehen sie weder lesbar
 // im Heimnetz noch im FHEM-Log. Gespeichert werden sie nicht.
 const UM={geladen:false,st:null,plan:null,pfad:'',tut:false,meldung:'',wechsel:null,ct:0,ip:true,f:{altNutzer:'pi',altPort:'',neu:'',neuNutzer:'root'}};
 const umE=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const UM_ORDNER='my $o=Cwd::abs_path(AttrVal("global","modpath","."))."/autodash-umzug";';
 const umHex=t=>[...new TextEncoder().encode(t)].map(b=>b.toString(16).padStart(2,'0')).join('');
-const umRuf=(was,...mehr)=>`system("python3",pack("H*","${umHex(UM.pfad+'/umzug/umzug.py')}"),"${was}",$o${mehr.map(x=>`,"${x}"`).join('')});`;
+const umRuf=(was,...mehr)=>`system("python3",pack("H*","${umHex(UM.pfad+'/erweiterungen/umzug/umzug.py')}"),"${was}",$o${mehr.map(x=>`,"${x}"`).join('')});`;
 const umPort=()=>+new URL(S.fhemUrl,location.href).port||(location.protocol==='https:'?443:80);
 async function umStand(){
   const t=await gaPerl(`{require Cwd;${UM_ORDNER}my @r;for my $n ("status","plan"){my $x="";if(open(my $d,"<","$o/$n")){local $/;$x=<$d>;close($d);}push(@r,unpack("H*",$x));}join("|",@r)}`), [a,b]=t.trim().split('|').map(h=>{ try{ return JSON.parse(new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))))); }catch(e){ return null; } });
@@ -41,7 +41,7 @@ function umPruefen(){
       my @k=grep{$_} ($Config::Config{privlibexp},$Config::Config{archlibexp});my @i;for my $n (sort keys %INC){my $p=$INC{$n}//"";next if($n!~/^[\\w\\/]+\\.pm$/||$p!~m,^/,||index($p,"$m/")==0||grep{index($p,"$_/")==0} @k);push(@i,"{\\"n\\":\\"$n\\",\\"p\\":\\"$p\\"}");}
       "{\\"ordner\\":\\"$m\\",\\"pid\\":$$,\\"geraete\\":[".join(",",@g)."],\\"module\\":[".join(",",@i)."]}"}`));
     const a=await gaPerl(`{require Cwd;${UM_ORDNER}my $f="";if(!-d $o&&!mkdir($o,0700)){$f="FHEM darf den Ordner $o nicht anlegen: $!";}else{chmod(0700,$o);unlink("$o/status","$o/plan","$o/los");}$f}`); if(a) throw new Error(a);
-    const n=(await gaPerl(`{require Cwd;${UM_ORDNER}my $x="";my $alt=$SIG{CHLD};{local $SIG{CHLD}="DEFAULT";if(open(my $h,"-|","python3",pack("H*","${umHex(UM.pfad+'/umzug/umzug.py')}"),"schluessel",$o)){local $/;$x=<$h>//"";close($h);}}$x}`)).trim(); if(!/^[0-9A-F]{512}$/i.test(n)) throw new Error('Auf dem Server fehlt Python oder OpenSSL.');
+    const n=(await gaPerl(`{require Cwd;${UM_ORDNER}my $x="";my $alt=$SIG{CHLD};{local $SIG{CHLD}="DEFAULT";if(open(my $h,"-|","python3",pack("H*","${umHex(UM.pfad+'/erweiterungen/umzug/umzug.py')}"),"schluessel",$o)){local $/;$x=<$h>//"";close($h);}}$x}`)).trim(); if(!/^[0-9A-F]{512}$/i.test(n)) throw new Error('Auf dem Server fehlt Python oder OpenSSL.');
     const daten=JSON.stringify({alt:{adresse:f.altPort?'127.0.0.1:'+f.altPort:'',nutzer:f.altNutzer,passwort:pa},neu:{adresse:f.neu,nutzer:f.neuNutzer,passwort:pn},fhem:{ordner:info.ordner,pid:info.pid,port:umPort(),geraete:info.geraete}});
     const w=(name,hex)=>`my $m=umask(0077);if(open(my $d,">","$o/${name}")){print $d pack("H*","${hex}");close($d);}umask($m);`;
     await gaPerl(`{require Cwd;${UM_ORDNER}${w('eingabe',umHex(umVerschluesseln(daten,n)))}""}`); await gaPerl(`{require Cwd;${UM_ORDNER}${w('module',umHex(JSON.stringify(info.module)))}${umRuf('pruefen')}""}`); UM.st={schritt:'anmelden'}; umMalen(); await umWarten();
@@ -64,7 +64,7 @@ const UM_AUS_MS=240e3, UM_PHASE={anhalten:'FHEM wird angehalten.',kopieren:'Der 
 async function umUeberwachen(){
   const w=UM.wechsel, pfad=new URL('.',document.baseURI).pathname;
   while(UM.wechsel===w){
-    await new Promise(r=>setTimeout(r,4000)); if(document.hidden) continue; const r=await umErreichbar('umzug/fertig.json?t='+Date.now());
+    await new Promise(r=>setTimeout(r,4000)); if(document.hidden) continue; const r=await umErreichbar('erweiterungen/umzug/fertig.json?t='+Date.now());
     const j=r?.ok?await r.json().catch(()=>null):null; // fehlt die Datei noch, antwortet FHEM trotzdem mit 200 und Text
     if(j?.schritt){ // FHEM steht, an seiner Stelle antwortet wechsel.py
       if(!w.weg) w.weg=Date.now(); if(w.phase!==j.schritt){ w.phase=j.schritt; w.phaseSeit=Date.now(); umMalen(); } }
@@ -131,3 +131,4 @@ const umStil=document.createElement('style'); umStil.textContent=`.um-form{displ
 document.head.appendChild(umStil);
 FHEM.registerScreen({id:'umzug',render:renderUmzug,menu:{where:'admin',icon:'ti-server-bolt',label:'Umzug',sub:'FHEM auf einen neuen Server übertragen'}});
 [renderUmzug,umPruefen,umVorbereiten,umAbbrechen,umSchalten,umHin,umMalen].forEach(f=>{ window[f.name]=f; }); window.UM=UM;
+FHEM.registerFunktion('umzug',{});

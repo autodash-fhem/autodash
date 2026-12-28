@@ -1,0 +1,20 @@
+{
+ "art": "funktion",
+ "id": "zeitplaene",
+ "version": "1",
+ "braucht": 109,
+ "titel": "Zeitpläne",
+ "text": "Heizung und Rollläden nach Uhrzeit, Wochenplan und Sonne",
+ "hinweise": [
+  "Wochenpläne für Heizung und Rollläden ansehen, ändern und kopieren",
+  "Bisher Teil des Grundsystems, jetzt ein eigenes Modul"
+ ],
+ "geraete": [
+  "shutter",
+  "thermostat"
+ ],
+ "bisher": {
+  "bis": 108,
+  "wenn": ""
+ }
+}

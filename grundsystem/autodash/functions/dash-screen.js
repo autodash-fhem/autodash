@@ -89,9 +89,9 @@ function fuehlerWert(id){
   const R=geraetZu(id)?.Readings||{}, k=Object.keys(R).find(k=>/^(temperature|temperatur|temp|temp_?c|tc|measured-temp|(temp\w*_?)?(outdoor|out|au(ß|ss)en)(_?temp\w*)?)$/i.test(k)&&!isNaN(parseFloat(R[k].Value)));
   return k?parseFloat(R[k].Value):NaN;
 }
-// Ohne eigene Wahl: der Fühler des Sonnenschutzes, sonst ein Sensor mit passendem Namen oder Raum
+// Ohne eigene Wahl: der Fühler, den eine Funktion nennt, sonst ein Sensor mit passendem Namen oder Raum
 function aussenAutomatisch(L){
-  return [ssAussen(),...L.sensor.filter(id=>/(au(ß|ss)en|outdoor|vordach|garten|balkon)/i.test([id,nameVon(id),S.rooms.find(r=>r.deviceIds.includes(id))?.name].join(' ')))].filter(id=>id&&!isNaN(fuehlerWert(id))).sort((a,b)=>messFrisch(b)-messFrisch(a))[0];
+  return [FHEM.run('aussen'),...L.sensor.filter(id=>/(au(ß|ss)en|outdoor|vordach|garten|balkon)/i.test([id,nameVon(id),S.rooms.find(r=>r.deviceIds.includes(id))?.name].join(' ')))].filter(id=>id&&!isNaN(fuehlerWert(id))).sort((a,b)=>messFrisch(b)-messFrisch(a))[0];
 }
 function aussenTemperatur(L){
   if(S.aussenSensor==='-') return NaN;
@@ -126,11 +126,11 @@ function artKacheln(L){
 }
 function startHtml(L){
   const R=dashRaeume(L), pins=(S.homePinnedDevices||[]).filter(id=>L.alle.has(id));
-  const cmd=S.adminMode&&S.showHomeCmdBar?`<div class="b-karte"><div class="url-row" style="margin:0"><input id="home-cmd-input" type="text" aria-label="FHEM-Befehl" placeholder="FHEM-Befehl" autocomplete="off" spellcheck="false"><button class="btn-primary" onclick="runHomeCmd()">Senden</button></div><div class="cmd-log" id="home-cmd-log"></div></div>`:'';
+  const cmd=S.adminMode&&S.showHomeCmdBar&&window.runHomeCmd?`<div class="b-karte"><div class="url-row" style="margin:0"><input id="home-cmd-input" type="text" aria-label="FHEM-Befehl" placeholder="FHEM-Befehl" autocomplete="off" spellcheck="false"><button class="btn-primary" onclick="runHomeCmd()">Senden</button></div><div class="cmd-log" id="home-cmd-log"></div></div>`:'';
   const kachel=(r,i)=>{ const w=raumWerte(r,L); return `<button class="b-raum${w.licht?' hell':''}" onclick="switchTab('${r.id}','start')"><span>${bFleck(raumSymbol(r),RAUM_FARBEN[i%6])}<b>${escapeHtml(r.name)}</b><small>${w.temp===undefined?viele(w.anzahl,'Gerät','Geräte'):bGrad(w.temp)}</small><span class="b-arten">${w.arten}</span></span></button>`; };
   const raeume=S.startAnsicht==='haus'&&R.length?hausHtml(R,L):`<div class="b-raster raeume">${R.map(kachel).join('')}</div>`;
   return bKopf(escapeHtml(S.hausName||'Zuhause'),'<span id="clock"></span>',{rechts:`<span class="status-dot" id="status-dot"></span><button class="icon-btn" id="refresh-btn" onclick="softReload()" aria-label="Aktualisieren">${bIcon('ti-refresh')}</button>`})
-   +(FHEM.run('start.hinweis')||'')+`<div class="b-seite" id="dash-content">${cmd}${wetterHtml(L)+(FHEM.run('start.anwesend')||'')+(FHEM.run('start.kalender')||'')+(FHEM.run('start.auto')||'')+(FHEM.run('start.band')||'')+artKacheln(L)}
+   +(FHEM.run('start.hinweis')||'')+`<div class="b-seite" id="dash-content">${cmd}${wetterHtml(L)+(FHEM.run('start.anwesend')||'')+(FHEM.run('start.kalender')||'')+(FHEM.run('start.auto')||'')+FHEM.alle('start.karte',L).join('')+(FHEM.run('start.band')||'')+artKacheln(L)}
    ${pins.length?bUeber('Angeheftet')+`<div class="b-karten">${pins.map(renderPinnedDeviceCard).join('')}</div>`:''}
    ${!R.length?'':S.startAnsicht==='haus'?raeume:bUeber('Räume')+raeume}
    ${L.ohneRaum.length?`<button class="b-text" onclick="switchTab('__unassigned__','start')">${viele(L.ohneRaum.length,'Gerät','Geräte')} ohne Raum</button>`:''}
@@ -205,7 +205,7 @@ function geraetZeile(id,x){
   if(art==='shutter') z=rolloZeile(id); else if(art==='thermostat') z=heizZeile(id); else if(isSensorLikeType(art)||(['button','presence','generic','gateway'].includes(art)||/_interface$/.test(art))) z=wertZeile(id,isSensorLikeType(art)?'sensor':art);
   else if(art==='light'||art==='switch'){ const dimmer=art==='light'&&(st.brightness!==undefined||st.pct!==undefined)&&(d?.Attributes?.subType||d?.Internals?.SUBTYPE||'').toLowerCase()!=='switch'; if(!dimmer&&switchChannels(st).length<2) z=lichtZeile(id,art); }
   if(!z) return null;
-  const pause=art==='shutter'&&String(st.manuellUebersteuerung)==='1'?`<div class="b-zwei b-pause"><small>Sonnenschutz pausiert, weil du von Hand gefahren bist</small><button class="gv-knopf" onclick="resetAutomatik('${n}')">Wieder an</button></div>`:'';
+  const pause=art==='shutter'&&String(st.manuellUebersteuerung)==='1'?`<div class="b-zwei b-pause"><small>Automatik pausiert, weil du von Hand gefahren bist</small><button class="gv-knopf" onclick="resetAutomatik('${n}')">Wieder an</button></div>`:'';
   return z+pause+extraFieldsHtml(n,st);
 }
 function rollosHtml(L){

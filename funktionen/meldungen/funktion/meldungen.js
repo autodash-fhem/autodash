@@ -101,3 +101,5 @@ FHEM.registerScreen({
 
 [benachrichtigungenDevice, benachrichtigungenTopicDevice, benachrichtigungenKategorieDevice, toggleBenachrichtigungen, toggleBenachrichtigungKategorie, setBenachrichtigungenTopic, sendTestBenachrichtigung, benachrichtigungKategorieRow, renderBenachrichtigungenScreen]
   .forEach(fn => { window[fn.name] = fn; });
+FHEM.on('fest',()=>/^Benachrichtigungen(\.|$)/);
+FHEM.registerFunktion('meldungen',{});

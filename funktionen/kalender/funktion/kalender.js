@@ -551,3 +551,4 @@ document.head.appendChild(klStil);
 FHEM.registerScreen({id:'kalender',render:renderKalender,menu:{where:'settings',icon:'ti-calendar',farbe:'licht',label:'Kalender',sub:'Termine der Familie, Nextcloud und Google'}});
 [renderKalender,klVerbinden,klAbbruch,klTrennen,klAnsicht,klTag,klBlaettern,klUm,klOeffnen,klZu,klBearbeiten,klLoeschen,klWegDamit,klNeu,klSpeichern,klFormUm,klFormTag,klFormBeginn,icalDazu,icalWeg,klImpDatei,klImpDirekt,klImpAus,klImpUm,klImpLos,klImpZu].forEach(f=>{ window[f.name]=f; }); window.KL=KL; window.icalTermine=icalTermine; window.icLesen=icLesen;
 FHEM.registerFunktion('kalender',{ async entfernen(){ await klLaden(); for(const g of KL.g) await gaPerl(ICAL_SETZ(g.id,'')); KL.g=[]; if(KL.d) await klWeg(); else if(await gvDa(KD)){ await gaOk('delete '+KD); await fhemPost('save'); } } });
+FHEM.on('fest',()=>/^(n\.)?(Familienkalender)(\.|$)/); // Namen, die sich nicht ändern lassen

@@ -281,3 +281,4 @@ FHEM.registerFunktion('heizabsenkung',{
     for(const n of ['n.'+HA,HA]) if(await gvDa(n)) await gaOk('delete '+n); await fhemPost('save');
   }
 });
+FHEM.on('fest',()=>/^(n\.)?(Heizabsenkung)(\.|$)/); // Namen, die sich nicht ändern lassen
