@@ -93,11 +93,14 @@ function atStand(){
 const atDauer=s=>{ const m=Math.round(s/60); return m<60?m+' Min.':Math.floor(m/60)+' Std. '+(m%60?m%60+' Min.':''); };
 const atAusfall=()=>!atDa()||!atR('dienst')?'':atR('dienst')!=='online'?'Der Dienst auf dem Server läuft gerade nicht. Du siehst den letzten Stand.':atR('anmeldung')==='fehler'?'iSMART lehnt die Anmeldung ab. Prüfe die Zugangsdaten.':atR('erreichbar')==='offline'?'Das Auto ist gerade nicht erreichbar. Du siehst den letzten Stand.':'';
 
+const atOhneWerte=()=>!atHat()&&atR('dienst')==='online'&&atR('anmeldung')==='ok'&&!(AU_.wartet&&Date.now()-AU_.wartet<6e5);
+
 function atSetupHtml(){
   if(!S.adminMode) return `<div class="b-karte"><b>Noch nicht eingerichtet</b><p class="ga-text" style="margin:6px 0 0">Ein Admin kann das Auto hier verbinden.</p></div>`;
   if(AU_.lauf){ const L=[['pruefen','Server prüfen'],['laden','Programm laden, das dauert ein paar Minuten'],['anmelden','Bei iSMART anmelden']], n=L.findIndex(x=>x[0]===AU_.lauf); return `<div class="b-karte" role="status"><b>Wird eingerichtet</b><ol class="at-lauf">${L.map(([k,t],i)=>`<li class="${i<n?'fertig':i===n?'jetzt':''}">${bIcon(i<n?'ti-check':i===n?'ti-loader-2':'ti-circle')}${t}</li>`).join('')}</ol><p class="ga-text" style="margin:12px 0 0">Lass AutoDash so lange offen.</p></div>`; }
   if(!AU_.befehl) return `<div class="b-karte at-form"><b>${atHat()?'Zugangsdaten ändern':'MG verbinden'}</b>
     <p class="ga-text" style="margin:0">Melde dich mit deinem iSMART-Konto an. Am besten nimmst du ein zweites, für das du das Auto in der iSMART-App freigegeben hast, sonst stören sich App und AutoDash.</p>
+    <p class="ga-text" style="margin:0">Meldest du dich in iSMART nur mit einem Code an, vergib dort zuerst über „Passwort vergessen“ ein Passwort. Die vierstellige PIN reicht nicht.</p>
     <label class="at-feld">E-Mail oder Handynummer<input id="at-u" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" value="${E(AU_.nutzer)}" oninput="$('at-land').hidden=!this.value||this.value.includes('@')||!/^[\\d+ ]+$/.test(this.value)"></label>
     <label class="at-feld" id="at-land" hidden>Ländervorwahl<input id="at-l" type="text" inputmode="numeric" value="49"></label>
     <label class="at-feld">Passwort<input id="at-p" type="password" autocomplete="off" onkeydown="if(event.key==='Enter') atVerbinden()"></label>
@@ -124,7 +127,7 @@ function renderAuto(){
   const kachel=(i,t,w,s)=>`<div class="b-karte at-wert">${bIcon(i)}<small>${t}</small><b>${E(w)}</b>${s?`<small>${E(s)}</small>`:''}</div>`;
   app.innerHTML=bKopf('Auto',E(da?atR('modell')||'MG':''),{zurueck:'goHome()',rechts:da?`<button class="icon-btn" onclick="atAktualisieren()" ${AU_.tut?'disabled':''} aria-label="Auto jetzt fragen">${bIcon('ti-refresh')}</button>`:''})+`<div class="b-seite">
     ${!AU_.geladen?'<p class="ga-text">Wird geladen …</p>':da?`<div class="at-kopf">${bRing(soc===null?'–':Math.round(soc)+' %',(soc||0)/100,atJa('laedt')?'regel':soc!==null&&soc<20?'heiz':'sensor',104,9,23)}<div><b>${E(wo)}</b><p>${atJa('laedt')?'Lädt'+(rest?', noch '+atDauer(rest):''):atJa('stecker')?'Angesteckt, lädt nicht':rw!==null&&rw>0?atGanz(rw)+' km Reichweite':''}</p>${atStand()?`<small>Stand: ${atStand()}</small>`:''}</div></div>`:''}
-    ${AU_.meldung?`<div class="info-box" role="status">${E(AU_.meldung)}</div>`:''}${aus&&da?`<div class="info-box warn">${aus}</div>`:''}
+    ${AU_.meldung?`<div class="info-box" role="status">${E(AU_.meldung)}</div>`:''}${aus?`<div class="info-box warn">${da?aus:aus.replace(' Du siehst den letzten Stand.','')}</div>`:''}${atOhneWerte()?'<div class="info-box">Die Anmeldung bei iSMART stimmt, es kamen aber noch keine Werte vom Auto. Prüf in der iSMART-App, ob dieses Konto das Auto sieht.</div>':''}
     ${da?atKartenHtml()+bUeber('Zustand')+`<div class="b-raster">${atR('verriegelt')===''?'':kachel(atJa('verriegelt')?'ti-lock':'ti-lock-open','Türen',atJa('verriegelt')?'Abgeschlossen':'Nicht abgeschlossen')}${kachel(offen.length?'ti-door':'ti-check','Offen',offen.length?AT_OFFEN[offen[0]]:'Alles zu',offen.length>1?`und ${offen.length-1} weitere`:'')}
       ${rw!==null&&rw>0?kachel('ti-road','Reichweite',atGanz(rw)+' km'):''}${km!==null&&km>0?kachel('ti-dashboard','Kilometerstand',atGanz(km)+' km'):''}${kab!==null?kachel('ti-temperature','Innenraum',bGrad(kab)):''}${v12?kachel('ti-battery','12-Volt-Batterie',v12.toFixed(1).replace('.',',')+' V',v12<11.8?'niedrig':''):''}</div>`:''}
     ${!da&&AU_.wartet&&!AU_.lauf&&Date.now()-AU_.wartet<6e5?'<div class="b-karte" role="status"><b>Angemeldet</b><p class="ga-text" style="margin:6px 0 0">Die ersten Werte kommen gleich, meist in ein bis zwei Minuten.</p></div>':AU_.geladen&&(!da||AU_.setup||AU_.lauf)?atSetupHtml():''}
@@ -138,15 +141,21 @@ function atStart(){
   return `<button class="b-breit at-start" onclick="goScreen('auto');scrollTo(0,0)">${bFleck('ti-car','sensor')}<span><b>${E(wo)}</b><small>${[soc===null?'':(atJa('laedt')?'Lädt, ':'')+Math.round(soc)+' %',rw?atGanz(rw)+' km':'',atR('verriegelt')!==''&&!atJa('verriegelt')&&!atJa('faehrt')?'nicht abgeschlossen':''].filter(Boolean).join(' · ')}</small></span>${bIcon('ti-chevron-right')}</button>`;
 }
 FHEM.on('start.karte',atStart);
+// Karte des Geräts in Räumen und unter Geräte
+const atWarte=()=>atAusfall().split('. ')[0].replace(/\.$/,'')||(atOhneWerte()?'Angemeldet, noch keine Werte vom Auto':'Noch nicht verbunden');
+const atKarteInnen=()=>!AU_.geladen?'<p class="ga-text" style="margin:0">Wird geladen …</p>':atStart()||`<button class="b-breit at-start" onclick="goScreen('auto');scrollTo(0,0)">${bFleck('ti-car','grau')}<span><b>Auto</b><small>${E(atWarte())}</small></span>${bIcon('ti-chevron-right')}</button>`;
+FHEM.registerDeviceType({type:'auto',label:'Auto',icon:'ti-car',order:5,match:h=>/ AutoStand$/.test(h),
+  renderCard(){ if(!AU_.geladen) atLaden().then(atMalen); return `<div data-at-karte>${atKarteInnen()}</div>`; }});
 function atMalen(){
+  document.querySelectorAll('[data-at-karte]').forEach(x=>{ x.innerHTML=atKarteInnen(); });
   if(S.screen==='auto') renderAuto();
-  else if(S.screen==='dash'&&S.activeTab==='__home__'){ const k=app.querySelector('.at-start'), h=atStart()||''; if(k) k.outerHTML=h; else if(h) renderDash(); }
+  else if(S.screen==='dash'&&S.activeTab==='__home__'){ const k=app.querySelector('.at-start:not([data-at-karte] *)'), h=atStart()||''; if(k) k.outerHTML=h; else if(h) renderDash(); }
 }
 setInterval(async()=>{
-  if(document.hidden||AU_.tut||S.screen==='auto'&&['at-u','at-p','at-l'].includes(document.activeElement?.id)||AU_.geladen&&!atDa()||!(S.screen==='auto'||S.screen==='dash'&&S.activeTab==='__home__')) return;
+  if(document.hidden||AU_.tut||S.screen==='auto'&&['at-u','at-p','at-l'].includes(document.activeElement?.id)||AU_.geladen&&!atDa()||!(S.screen==='auto'||S.screen==='dash'&&S.activeTab==='__home__'||document.querySelector('[data-at-karte]'))) return;
   const a=JSON.stringify(AU_.d?.Readings||0); await atLaden(); if(a!==JSON.stringify(AU_.d?.Readings||0)) atMalen();
 },15000);
-const atStil=document.createElement('style'); atStil.textContent=`.at-kopf{display:flex;align-items:center;gap:20px;padding:6px 4px 10px}.at-kopf>div{flex:1;min-width:0}.at-kopf>div>b{display:block;font-size:24px;font-weight:500;letter-spacing:-.4px;line-height:1.2}.at-kopf p{margin:6px 0 0;font-size:16px}.at-kopf small{display:block;margin-top:4px;color:var(--t2);font-size:14px}
+const atStil=document.createElement('style'); atStil.textContent=`[data-at-karte]{margin-bottom:14px}[data-at-karte] .at-start b{font-size:16px;font-weight:500}[data-at-karte] .at-start small{font-size:14px;color:var(--t2)}.at-kopf{display:flex;align-items:center;gap:20px;padding:6px 4px 10px}.at-kopf>div{flex:1;min-width:0}.at-kopf>div>b{display:block;font-size:24px;font-weight:500;letter-spacing:-.4px;line-height:1.2}.at-kopf p{margin:6px 0 0;font-size:16px}.at-kopf small{display:block;margin-top:4px;color:var(--t2);font-size:14px}
 .at-ort iframe{display:block;width:100%;height:280px;border:0;border-radius:18px;margin-bottom:16px;background:var(--leise)}.at-route{display:flex!important;align-items:center;justify-content:center;gap:8px;margin:16px 0 0!important;width:100%;box-sizing:border-box;text-decoration:none}.at-link{border:0;background:none;padding:6px 0;font:inherit;color:var(--prim);text-decoration:underline;cursor:pointer}
 .at-feld{display:block;font-size:14px;color:var(--t2)}.at-feld[hidden]{display:none}.at-form{display:flex;flex-direction:column;gap:14px}.at-feld input{margin-top:6px;height:50px;padding:0 16px;border:1px solid var(--rand);border-radius:16px;background:var(--leise);color:var(--t1);font:400 16px var(--font);box-sizing:border-box;width:100%}.at-lauf{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}.at-lauf li{display:flex;gap:12px;align-items:center;color:var(--t2)}.at-lauf li i{font-size:22px;flex:none}.at-lauf .jetzt{color:var(--t1);font-weight:500}.at-lauf .fertig i{color:var(--prim)}.at-lauf .jetzt i{animation:at-dreh 1.2s linear infinite}@keyframes at-dreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.at-lauf .jetzt i{animation:none}}.at-wert{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.at-wert>i{font-size:24px;margin-bottom:6px}.at-wert b{font-size:18px;font-weight:500;overflow-wrap:anywhere}.at-wert small{color:var(--t2);font-size:14px}.at-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px 0 12px}`;
 document.head.appendChild(atStil);

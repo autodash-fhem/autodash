@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "auto",
- "version": "3",
+ "version": "4",
  "braucht": 114,
  "titel": "Auto (MG)",
  "gruppe": "Geräte verbinden",
@@ -17,11 +17,9 @@
   "Braucht Python 3.12 auf dem Server, das ist ab Debian 13 dabei"
  ],
  "hinweise": [
-  "Zurück als Modul im Store, nur für MG mit iSMART-App",
-  "Zeigt, wo dein MG steht, dazu Ladestand, Reichweite und ob er abgeschlossen ist",
-  "Einrichten direkt in AutoDash, ohne Befehl auf dem Server",
-  "Liest nur, Aufschließen oder Klima lässt sich damit nicht bedienen",
-  "Speichert keinen Verlauf der Standorte"
+  "Das Auto hat eine eigene Karte in Räumen und unter „Geräte“",
+  "Sagt, was fehlt, wenn noch keine Werte vom Auto kommen",
+  "Hinweis für iSMART-Konten, die noch kein Passwort haben"
  ],
  "geraete": [],
  "suche": [
