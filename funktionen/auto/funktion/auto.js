@@ -162,7 +162,7 @@ function atMalen(){
   else if(S.screen==='dash'&&S.activeTab==='__home__'){ const k=app.querySelector('.at-start:not([data-at-karte] *)'), h=atStart()||''; if(k) k.outerHTML=h; else if(h) renderDash(); }
 }
 setInterval(async()=>{
-  if(document.hidden||AU_.tut||window.ST?.fahrt||window.ST?.sendet||S.screen==='auto'&&/^(time|select-one)$/.test(document.activeElement?.type)||S.screen==='auto'&&['at-u','at-p','at-l'].includes(document.activeElement?.id)||AU_.geladen&&!atDa()||!(S.screen==='auto'||S.screen==='dash'&&S.activeTab==='__home__'||document.querySelector('[data-at-karte]'))) return;
+  if(document.hidden||AU_.tut||window.ST?.fahrt||window.ST?.sendet||S.screen==='auto'&&/^(time|date|select-one)$/.test(document.activeElement?.type)||S.screen==='auto'&&['at-u','at-p','at-l'].includes(document.activeElement?.id)||AU_.geladen&&!atDa()||!(S.screen==='auto'||S.screen==='dash'&&S.activeTab==='__home__'||document.querySelector('[data-at-karte]'))) return;
   const a=JSON.stringify(AU_.d?.Readings||0); await atLaden(); if(a!==JSON.stringify(AU_.d?.Readings||0)) atMalen();
 },15000);
 const atStil=document.createElement('style'); atStil.textContent=`[data-at-karte]{margin-bottom:14px}[data-at-karte] .at-start b{font-size:16px;font-weight:500}[data-at-karte] .at-start small{font-size:14px;color:var(--t2)}.at-kopf{display:flex;align-items:center;gap:20px;padding:6px 4px 10px}.at-kopf>div{flex:1;min-width:0}.at-kopf>div>b{display:block;font-size:24px;font-weight:500;letter-spacing:-.4px;line-height:1.2}.at-kopf p{margin:6px 0 0;font-size:16px}.at-kopf small{display:block;margin-top:4px;color:var(--t2);font-size:14px}
