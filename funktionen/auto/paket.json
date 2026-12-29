@@ -1,25 +1,26 @@
 {
  "art": "funktion",
  "id": "auto",
- "version": "4",
+ "version": "5",
  "braucht": 114,
  "titel": "Auto (MG)",
  "gruppe": "Geräte verbinden",
- "text": "Zeigt Standort, Ladestand und Zustand eines MG mit iSMART-App",
+ "text": "Zeigt Standort und Ladestand eines MG mit iSMART-App, heizt ihn vor und plant das Laden",
  "icon": "ti-car",
  "farbe": "sensor",
  "seite": "auto",
  "kann": [
   "Standort, Ladestand, Reichweite und ob das Auto abgeschlossen ist",
-  "Einrichten direkt in AutoDash mit dem iSMART-Konto",
-  "Liest nur, Aufschließen oder Klima lässt sich damit nicht bedienen",
+  "Heizt oder kühlt den Innenraum rechtzeitig vor geplanten Fahrten, bei Frost mit Enteisen",
+  "Heizt die Batterie vor und lädt nur zu den Zeiten, die du festlegst",
+  "Aufschließen geht damit nicht, und unter 20 % Akku bleibt das Klima aus",
   "Merkt sich nur den letzten Standort, keinen Verlauf",
   "Braucht Python 3.12 auf dem Server, das ist ab Debian 13 dabei"
  ],
  "hinweise": [
-  "Das Auto hat eine eigene Karte in Räumen und unter „Geräte“",
-  "Sagt, was fehlt, wenn noch keine Werte vom Auto kommen",
-  "Hinweis für iSMART-Konten, die noch kein Passwort haben"
+  "Klima, Scheiben und Batterieheizung direkt einschalten",
+  "Fahrten planen: Das Auto ist zur Abfahrt warm oder kühl",
+  "Laden nur zu bestimmten Zeiten, auf Wunsch bis zur Ladegrenze"
  ],
  "geraete": [],
  "suche": [
