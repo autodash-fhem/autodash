@@ -1,17 +1,35 @@
 {
  "art": "funktion",
  "id": "auto",
- "version": "2",
- "braucht": 90,
- "titel": "Auto",
+ "version": "3",
+ "braucht": 114,
+ "titel": "Auto (MG)",
  "gruppe": "Geräte verbinden",
+ "text": "Zeigt Standort, Ladestand und Zustand eines MG mit iSMART-App",
+ "icon": "ti-car",
+ "farbe": "sensor",
+ "seite": "auto",
+ "kann": [
+  "Standort, Ladestand, Reichweite und ob das Auto abgeschlossen ist",
+  "Einrichten direkt in AutoDash mit dem iSMART-Konto",
+  "Liest nur, Aufschließen oder Klima lässt sich damit nicht bedienen",
+  "Merkt sich nur den letzten Standort, keinen Verlauf",
+  "Braucht Python 3.12 auf dem Server, das ist ab Debian 13 dabei"
+ ],
  "hinweise": [
+  "Zurück als Modul im Store, nur für MG mit iSMART-App",
   "Zeigt, wo dein MG steht, dazu Ladestand, Reichweite und ob er abgeschlossen ist",
   "Einrichten direkt in AutoDash, ohne Befehl auf dem Server",
-  "Nur für MG mit iSMART-App",
   "Liest nur, Aufschließen oder Klima lässt sich damit nicht bedienen",
   "Speichert keinen Verlauf der Standorte"
  ],
  "geraete": [],
- "ruht": true
+ "suche": [
+  {
+   "s": "mg zs ev ismart saic auto e-auto elektroauto",
+   "t": "MG mit iSMART",
+   "x": "AutoDash zeigt Standort und Ladestand."
+  }
+ ],
+ "nurAufWunsch": true
 }

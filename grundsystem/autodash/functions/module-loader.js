@@ -47,9 +47,9 @@ async function loadStaticModules(){
 
 // ── Funktionen: erweiterungen/<id>/*.js, Liste in erweiterungen/manifest.json
 // [{id,titel,version,stand,dateien:[…],an,braucht}] -- verwaltet vom Updater.
-// Vorerst eingestellt: wird nicht mehr geladen, updates.js räumt sie weg (upRuhende).
+// Stillgelegte Module: werden nicht mehr geladen, updates.js räumt sie weg (upRuhende).
 // Zum Wiederbeleben hier und in funktionen/<id>/paket.json ("ruht") austragen.
-const FUNKTIONEN_RUHEN=['auto'];
+const FUNKTIONEN_RUHEN=[];
 async function readFunktionen(){
   const r=await fetch('erweiterungen/manifest.json?t='+Date.now(),{cache:'no-store'});
   if(r.status===404) return [];

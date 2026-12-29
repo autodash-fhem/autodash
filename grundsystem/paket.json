@@ -1,12 +1,12 @@
 {
  "art": "grundsystem",
- "version": "v113",
- "titel": "Grundsystem v113",
+ "version": "v114",
+ "titel": "Grundsystem v114",
  "hinweise": [
+  "Das Modul „Auto (MG)“ ist wieder im Store",
   "Eigener Store zum Herunterladen, mit Aktualisieren-Knopf; unter „Module“ steht nur noch, was installiert ist",
   "Der Store empfiehlt Module, die dein Haus braucht, und sagt warum",
   "Markiert ist, was noch nicht geht: weil ein anderes Modul, ein passendes Gerät oder ein neueres AutoDash fehlt",
-  "Neue Module und Modulupdates erscheinen ohne neue AutoDash-Version",
-  "Neue Seite „Module“ unter „Mehr“: suchen, ansehen und mit einem Tipp laden, ohne dass die App neu startet"
+  "Neue Module und Modulupdates erscheinen ohne neue AutoDash-Version"
  ]
 }
