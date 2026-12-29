@@ -130,7 +130,7 @@ function startHtml(L){
   const kachel=(r,i)=>{ const w=raumWerte(r,L); return `<button class="b-raum${w.licht?' hell':''}" onclick="switchTab('${r.id}','start')"><span>${bFleck(raumSymbol(r),RAUM_FARBEN[i%6])}<b>${escapeHtml(r.name)}</b><small>${w.temp===undefined?viele(w.anzahl,'Gerät','Geräte'):bGrad(w.temp)}</small><span class="b-arten">${w.arten}</span></span></button>`; };
   const raeume=S.startAnsicht==='haus'&&R.length?hausHtml(R,L):`<div class="b-raster raeume">${R.map(kachel).join('')}</div>`;
   return bKopf(escapeHtml(S.hausName||'Zuhause'),'<span id="clock"></span>',{rechts:`<span class="status-dot" id="status-dot"></span><button class="icon-btn" id="refresh-btn" onclick="softReload()" aria-label="Aktualisieren">${bIcon('ti-refresh')}</button>`})
-   +(FHEM.run('start.hinweis')||'')+`<div class="b-seite" id="dash-content">${cmd}${wetterHtml(L)+(FHEM.run('start.anwesend')||'')+(FHEM.run('start.kalender')||'')+(FHEM.run('start.auto')||'')+FHEM.alle('start.karte',L).join('')+(FHEM.run('start.band')||'')+artKacheln(L)}
+   +(FHEM.run('start.hinweis')||'')+`<div class="b-seite" id="dash-content">${cmd}${wetterHtml(L)+(FHEM.run('start.anwesend')||'')+(FHEM.run('start.kalender')||'')+FHEM.alle('start.karte',L).join('')+(FHEM.run('start.band')||'')+artKacheln(L)}
    ${pins.length?bUeber('Angeheftet')+`<div class="b-karten">${pins.map(renderPinnedDeviceCard).join('')}</div>`:''}
    ${!R.length?'':S.startAnsicht==='haus'?raeume:bUeber('Räume')+raeume}
    ${L.ohneRaum.length?`<button class="b-text" onclick="switchTab('__unassigned__','start')">${viele(L.ohneRaum.length,'Gerät','Geräte')} ohne Raum</button>`:''}

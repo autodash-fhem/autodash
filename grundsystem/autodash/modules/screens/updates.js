@@ -324,20 +324,6 @@ async function upFunktionEntfernen(id){
   UP.schaltet=null; moGeaendert(fertig);
 }
 
-// Eingestellte Funktionen samt allem entfernen, was sie in FHEM angelegt haben, auch Zugangsdaten.
-// Nur ein Gerät räumt auf; die übrigen laden danach von selbst neu (neue-version.js).
-async function upRuhende(){
-  const l=(S.funktionsListe||[]).filter(f=>FUNKTIONEN_RUHEN.includes(f.id)); if(!l.length||UP.laeuft||UP.schaltet) return;
-  if((await upPerl('{ my $d=time()-($data{AutoDashRuhe}||0); $data{AutoDashRuhe}=time() if($d>120); $d>120?"ja":"" }')).trim()!=='ja') return;
-  UP.ordner=UP.ordner||await upOrdner(); if(!upBereit()) return;
-  for(const f of l){
-    if(!FHEM.funktionen[f.id]) await loadFunktion(f); await upHandgriff(f.id,'entfernen'); await upListeAendern(x=>x.filter(y=>y.id!==f.id));
-    await upOk(`{ require File::Path; File::Path::remove_tree(${upQ(UP.ordner.pfad+'/erweiterungen/'+f.id)}); "OK"; }`,'Ordner löschen');
-  }
-  if(nvFrei()) nvNeuLaden(); else nvPruefen();
-}
-setTimeout(()=>upRuhende().catch(e=>console.warn('Aufräumen:',e)),6000);
-
 // ── Ablauf ───────────────────────────────────────────────
 async function upLauf(schritte,titel){
   if(UP.laeuft) return false;

@@ -132,14 +132,15 @@ function renderAuto(){
     ${da?'<p class="ga-text">Beim Fahren kommt alle 30 Sekunden ein neuer Stand, beim Parken etwa einmal am Tag. Gespeichert wird nur der letzte Standort.</p>':''}</div>`;
 }
 const atGanz=x=>Math.round(x).toLocaleString('de-DE');
-FHEM.on('start.auto',()=>{
+function atStart(){
   if(!AU_.geladen){ atLaden().then(()=>{ if(atHat()&&S.screen==='dash') atMalen(); }); return; } if(!atHat()) return;
   const [wo,i]=atWo(), soc=atZahl('ladestand'), rw=atZahl('reichweite');
   return `<button class="b-breit at-start" onclick="goScreen('auto');scrollTo(0,0)">${bFleck('ti-car','sensor')}<span><b>${E(wo)}</b><small>${[soc===null?'':(atJa('laedt')?'Lädt, ':'')+Math.round(soc)+' %',rw?atGanz(rw)+' km':'',atR('verriegelt')!==''&&!atJa('verriegelt')&&!atJa('faehrt')?'nicht abgeschlossen':''].filter(Boolean).join(' · ')}</small></span>${bIcon('ti-chevron-right')}</button>`;
-});
+}
+FHEM.on('start.karte',atStart);
 function atMalen(){
   if(S.screen==='auto') renderAuto();
-  else if(S.screen==='dash'&&S.activeTab==='__home__'){ const k=app.querySelector('.at-start'), h=FHEM.run('start.auto')||''; if(k) k.outerHTML=h; else if(h) renderDash(); }
+  else if(S.screen==='dash'&&S.activeTab==='__home__'){ const k=app.querySelector('.at-start'), h=atStart()||''; if(k) k.outerHTML=h; else if(h) renderDash(); }
 }
 setInterval(async()=>{
   if(document.hidden||AU_.tut||S.screen==='auto'&&['at-u','at-p','at-l'].includes(document.activeElement?.id)||AU_.geladen&&!atDa()||!(S.screen==='auto'||S.screen==='dash'&&S.activeTab==='__home__')) return;
@@ -156,3 +157,4 @@ FHEM.registerFunktion('auto',{
   async einschalten(){ if(await gvDa('n.'+AT)){ await gaOk(`deleteattr n.${AT} disable`); await fhemPost('save'); } },
   async entfernen(){ await atWegraeumen(); if(await gvDa(AT)) await gaOk('delete '+AT); if(await gvDa('AutoMQTT')) await gaOk('delete AutoMQTT'); await fhemPost('save'); AU_.d=null; }
 });
+FHEM.on('fest',()=>/^(n\.)?AutoStand$|^AutoMQTT$/); // Namen, die sich nicht ändern lassen
