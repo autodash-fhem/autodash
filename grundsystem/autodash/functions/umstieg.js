@@ -24,8 +24,12 @@ async function ubAuswahl(kat,liste,r){
   return [...weg];
 }
 async function ubLauf(){
-  if(UB.laeuft||UP.laeuft||!S.selectedIds.size||!S.fhemUrl) return;
-  const r=(await fhemJson('jsonlist2 '+CFG_DEVICE)).Results?.[0]?.Readings; if(!r||+r.basis?.Value>=UB_STAND) return;
+  if(UB.laeuft||!S.selectedIds.size||!S.fhemUrl) return;
+  // Über eine langsame Verbindung ist AutoDash hier noch nicht fertig geladen
+  if(!window.UP||!S.pollTimer){ clearTimeout(UB.warten); UB.warten=setTimeout(ubNochmal,3000); return; }
+  if(UP.laeuft) return;
+  const r=(await fhemJson('jsonlist2 '+CFG_DEVICE)).Results?.[0]?.Readings; if(!r) return;
+  if(+r.basis?.Value>=UB_STAND){ if(UB.fehler){ UB.fehler=''; if(S.screen==='dash') renderDash(); } return; }
   // Nur ein Gerät arbeitet; die übrigen bekommen das Ergebnis über neue-version.js mit
   if(await gaPerl('{ my $d=time()-($data{AutoDashBasis}||0); $data{AutoDashBasis}=time() if($d>180); $d>180?"ja":"" }')!=='ja') return;
   UB.laeuft=true; UB.fehler=''; UB.text=''; ubAnzeige(); if(S.screen==='dash') renderDash(); let fertig=false;
@@ -46,7 +50,7 @@ async function ubLauf(){
   UB.laeuft=false; ubAnzeige();
   if(fertig){ if(nvFrei()) nvNeuLaden(); else nvPruefen(); } else if(S.screen==='dash') renderDash();
 }
-const ubNochmal=()=>ubLauf().catch(e=>{ UB.fehler=e.message; });
+const ubNochmal=()=>ubLauf().catch(e=>{ console.warn('Umstieg:',e); clearTimeout(UB.warten); UB.warten=setTimeout(ubNochmal,60000); }); // FHEM war nicht erreichbar
 FHEM.on('start.hinweis',()=>UB.fehler&&!UB.laeuft?`<div class="ga-hinweis"><div><b>Einige Bereiche fehlen noch</b><span>Zeitpläne, Regeln und andere Teile sind jetzt Module und ließen sich nicht laden. ${escapeHtml(UB.fehler)} Alles, was in FHEM eingerichtet ist, läuft weiter.</span></div><div class="ga-reihe"><button class="ga-hell" onclick="ubNochmal()">Erneut versuchen</button></div></div>`:undefined);
 setTimeout(ubNochmal,2500);
 setInterval(()=>{ if(UB.fehler&&!document.hidden) ubNochmal(); },300000);
