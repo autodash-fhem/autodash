@@ -42,6 +42,10 @@ WERTE = {
     'windows/driver', 'windows/passenger', 'windows/rearLeft', 'windows/rearRight', 'windows/sunRoof',
     'climate/exteriorTemperature', 'climate/remoteClimateState', 'climate/rearWindowDefrosterHeating',
     'drivetrain/batteryHeating', 'drivetrain/chargingSchedule', 'drivetrain/socTarget',
+    'drivetrain/power', 'obc/current', 'drivetrain/chargingStopReason', 'drivetrain/batteryHeatingStopReason',
+    'drivetrain/totalBatteryCapacity', 'drivetrain/mileageOfTheDay', 'drivetrain/powerUsageOfDay',
+    'drivetrain/mileageSinceLastCharge', 'drivetrain/powerUsageSinceLastCharge',
+    'tyres/frontLeftPressure', 'tyres/frontRightPressure', 'tyres/rearLeftPressure', 'tyres/rearRightPressure',
     'location/latitude', 'location/longitude', 'refresh/lastVehicleState', 'info/model', 'available',
 }
 

@@ -1,11 +1,11 @@
 {
  "art": "funktion",
  "id": "auto",
- "version": "6",
+ "version": "7",
  "braucht": 114,
  "titel": "Auto (MG)",
  "gruppe": "Geräte verbinden",
- "text": "Zeigt Standort und Ladestand eines MG mit iSMART-App, heizt ihn vor und plant das Laden",
+ "text": "Zeigt Standort, Ladestand, Verbrauch und Kosten eines MG mit iSMART-App, heizt ihn vor und plant das Laden",
  "icon": "ti-car",
  "farbe": "sensor",
  "seite": "auto",
@@ -13,13 +13,17 @@
   "Standort, Ladestand, Reichweite und ob das Auto abgeschlossen ist",
   "Heizt oder kühlt den Innenraum vor regelmäßigen und einzelnen Fahrten, bei Frost mit Enteisen",
   "Heizt die Batterie vor und lädt nur zu den Zeiten, die du festlegst",
+  "Ladebuch mit Strecke, Verbrauch und Kosten je Tag und Monat",
+  "Warnt bei schwacher 12-Volt-Batterie und falschem Reifendruck, auf Wunsch auch aufs Handy",
   "Aufschließen geht damit nicht, und unter 20 % Akku bleibt das Klima aus",
   "Merkt sich nur den letzten Standort, keinen Verlauf",
   "Braucht Python 3.12 auf dem Server, das ist ab Debian 13 dabei"
  ],
  "hinweise": [
-  "Einzelne Fahrten planen, zum Beispiel nur für morgen um 9:30 Uhr",
-  "Vergangene Einzelfahrten verschwinden von selbst"
+  "Neue Seite „Laden und Verbrauch“ mit Kilometern, Ladungen und Kosten",
+  "Reichweite nach deinem eigenen Verbrauch, auch bei Kälte",
+  "Reifendruck, Ladeleistung und Warnung vor schwacher 12-Volt-Batterie",
+  "Meldung aufs Handy, wenn das Auto fertig geladen oder nicht abgeschlossen ist"
  ],
  "geraete": [],
  "suche": [

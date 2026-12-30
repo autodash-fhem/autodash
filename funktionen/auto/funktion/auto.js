@@ -3,8 +3,9 @@
 // (server/selbst.py, Ordner autodash-auto neben fhem.pl, n.AutoStand hält es am Laufen). Wer FHEM
 // das Passwort nicht anvertrauen will, nimmt stattdessen den Serverbefehl (server/start.sh). Es
 // sendet sie per MQTT unter autodash/auto/… . Das Gerät "AutoStand" nimmt sie an. Es gibt nur den letzten
-// Standort, keinen Verlauf. Klima, Laden und geplante Fahrten stehen in steuern.js.
-const E=escapeHtml, AT='AutoStand', AT_VERSION='2', AT_KARTE='fhem_auto_karte', AT_NAH=0.25;
+// Standort, keinen Verlauf. Klima, Laden und geplante Fahrten stehen in steuern.js,
+// Ladebuch, Verbrauch und Kosten in buch.js.
+const E=escapeHtml, AT='AutoStand', AT_VERSION='3', AT_KARTE='fhem_auto_karte', AT_NAH=0.25;
 const AU_={d:null,pfad:'',port:1883,server:null,laedt:false,tut:false,meldung:'',karte:false,gefragt:0,setup:false,geladen:false,ordner:'',st:null,befehl:false,nutzer:''};
 try{ AU_.karte=localStorage.getItem(AT_KARTE)==='1'; }catch(e){}
 const atR=k=>AU_.d?.Readings?.[k]?.Value??'', atZahl=k=>{ const v=parseFloat(atR(k)); return isNaN(v)?null:v; }, atJa=k=>/^(true|1)$/i.test(atR(k)), atDa=()=>!!AU_.d;
@@ -12,7 +13,7 @@ const atHat=()=>atDa()&&(atZahl('ladestand')!==null||atZahl('breite')!==null);
 
 const AT_LISTE=[['drivetrain/soc','ladestand'],['drivetrain/range','reichweite'],['drivetrain/mileage','kilometer'],['drivetrain/charging','laedt'],['drivetrain/chargerConnected','stecker'],['drivetrain/remainingChargingTime','restzeit'],['drivetrain/running','faehrt'],['drivetrain/auxiliaryBatteryVoltage','batterie12'],['climate/interiorTemperature','kabine'],['doors/locked','verriegelt'],
   ['doors/driver','tuer_vl'],['doors/passenger','tuer_vr'],['doors/rearLeft','tuer_hl'],['doors/rearRight','tuer_hr'],['doors/boot','kofferraum'],['doors/bonnet','haube'],['windows/driver','fenster_vl'],['windows/passenger','fenster_vr'],['windows/rearLeft','fenster_hl'],['windows/rearRight','fenster_hr'],['windows/sunRoof','dach'],
-  ['location/latitude','breite'],['location/longitude','laenge'],['refresh/lastVehicleState','stand'],['info/model','modell'],['climate/remoteClimateState','klima'],['climate/exteriorTemperature','aussen'],['climate/rearWindowDefrosterHeating','heckscheibe'],['drivetrain/batteryHeating','batterieheizung'],['drivetrain/chargingSchedule','ladeplan'],['drivetrain/socTarget','ladegrenze'],['kann','kann'],['antwort','antwort'],['available','erreichbar'],['_internal/lwt','dienst'],['anmeldung','anmeldung']];
+  ['location/latitude','breite'],['location/longitude','laenge'],['refresh/lastVehicleState','stand'],['info/model','modell'],['climate/remoteClimateState','klima'],['climate/exteriorTemperature','aussen'],['climate/rearWindowDefrosterHeating','heckscheibe'],['drivetrain/batteryHeating','batterieheizung'],['drivetrain/chargingSchedule','ladeplan'],['drivetrain/socTarget','ladegrenze'],['drivetrain/power','leistung'],['obc/current','netzstrom'],['drivetrain/chargingStopReason','ladeende'],['drivetrain/batteryHeatingStopReason','heizende'],['drivetrain/totalBatteryCapacity','kapazitaet'],['drivetrain/mileageOfTheDay','tag_km'],['drivetrain/powerUsageOfDay','tag_kwh'],['drivetrain/mileageSinceLastCharge','seit_km'],['drivetrain/powerUsageSinceLastCharge','seit_kwh'],['tyres/frontLeftPressure','reifen_vl'],['tyres/frontRightPressure','reifen_vr'],['tyres/rearLeftPressure','reifen_hl'],['tyres/rearRightPressure','reifen_hr'],['kann','kann'],['antwort','antwort'],['available','erreichbar'],['_internal/lwt','dienst'],['anmeldung','anmeldung']];
 const AT_OFFEN={tuer_vl:'Fahrertür',tuer_vr:'Beifahrertür',tuer_hl:'Tür hinten links',tuer_hr:'Tür hinten rechts',kofferraum:'Kofferraum',haube:'Motorhaube',fenster_vl:'Fenster Fahrer',fenster_vr:'Fenster Beifahrer',fenster_hl:'Fenster hinten links',fenster_hr:'Fenster hinten rechts',dach:'Schiebedach'};
 // Entfernung in km von zuhause; ohne eigenen Punkt gilt der Standort aus FHEM
 const AT_PERL=String.raw`entfernung:(breite|laenge).* { my ($b,$l)=(ReadingsNum($name,"breite",0),ReadingsNum($name,"laenge",0));; my ($x,$y)=split(",",AttrVal($name,"zuhause","")||AttrVal("global","latitude","").",".AttrVal("global","longitude",""));; if(!$b||!$x||!$y){""}else{ my $r=3.14159265/180;; my $h=sin(($b-$x)*$r/2)**2+cos($b*$r)*cos($x*$r)*sin(($l-$y)*$r/2)**2;; sprintf("%.2f",12742*atan2(sqrt($h),sqrt(1-$h)));; } }`;
@@ -32,11 +33,11 @@ async function atGeraet(){
   await atServer(); const neu=!await gvDa(AT);
   if(!AU_.server){ AU_.server='AutoMQTT'; await gaOk('define AutoMQTT MQTT2_SERVER 1883'); await gaOk('attr AutoMQTT room System'); }
   await gvTu('CommandDefMod',`${AT} MQTT2_DEVICE autodash_auto`);
-  await gaOk(`attr ${AT} userattr zuhause autoVersion fahrten`); if(neu){ await gaOk(`attr ${AT} alias Auto`); await gaOk(`attr ${AT} room System`); } await gaOk(`attr ${AT} autocreate 0`); await gaOk(`attr ${AT} IODev ${AU_.server}`);
+  await gaOk(`attr ${AT} userattr zuhause autoVersion fahrten strompreis autoMelden`); if(neu){ await gaOk(`attr ${AT} alias Auto`); await gaOk(`attr ${AT} room System`); } await gaOk(`attr ${AT} autocreate 0`); await gaOk(`attr ${AT} IODev ${AU_.server}`);
   await gvTu('CommandAttr',`${AT} readingList ${AT_LISTE.map(([t,r])=>`autodash/auto/${t}:.* ${r}`).join('\n')}`);
   await gvTu('CommandAttr',`${AT} setList ${['aktualisieren:noArg autodash/auto/aktualisieren 1','klima:textField autodash/auto/klima','enteisen:noArg autodash/auto/enteisen 1','batterie:an,aus autodash/auto/batterie','laden:an,aus autodash/auto/laden','ladeplan:textField autodash/auto/ladeplan','ladegrenze:40,50,60,70,80,90,100 autodash/auto/ladegrenze'].join('\n')}`);
   await gvTu('CommandAttr',`${AT} userReadings ${AT_PERL}`);
-  await gaOk(`attr ${AT} event-on-change-reading .*`); await gaOk(`attr ${AT} autoVersion ${AT_VERSION}`); await fhemPost('save');
+  await gaOk(`attr ${AT} event-on-change-reading .*`); await buAnlegen(); await gaOk(`attr ${AT} autoVersion ${AT_VERSION}`); await fhemPost('save');
 }
 // Nach einem Update des Moduls einmal nachziehen: Gerät ergänzen, Programm mit neuer Fassung starten
 async function atUmstellen(){
@@ -70,11 +71,11 @@ function atVerbinden(){
   }).finally(()=>{ AU_.lauf=''; atMalen(); });
 }
 async function atWegraeumen(){
-  for(const x of ['n.'+AT,'n.AutoFahrt']) if(await gvDa(x)) await gaOk('delete '+x); if(!AU_.pfad) await atServer();
+  for(const x of ['n.'+AT,'n.AutoFahrt']) if(await gvDa(x)) await gaOk('delete '+x); await buWeg(); if(!AU_.pfad) await atServer();
   await gaPerl(`{require Cwd;${AT_ORDNER}if(-d $o){${atRuf('stoppen')}require File::Path;File::Path::remove_tree($o);}""}`);
 }
 function atTrennen(){
-  if(!confirm('Die Verbindung zum Auto trennen? Zugangsdaten und Standort werden gelöscht.')) return;
+  if(!confirm('Die Verbindung zum Auto trennen? Zugangsdaten, Standort und Ladebuch werden gelöscht.')) return;
   return atLauf(async()=>{ await atWegraeumen(); if(await gvDa(AT)) await gaOk('delete '+AT); if(await gvDa('AutoMQTT')) await gaOk('delete AutoMQTT'); await fhemPost('save'); AU_.setup=AU_.selbst=false; AU_.st=null; AU_.wartet=0; showToast('Verbindung getrennt'); });
 }
 function atWeg(an){ AU_.befehl=an; AU_.meldung=''; if(an&&!atDa()) return atLauf(atGeraet); if(an) return atLauf(atServer); atMalen(); }
@@ -131,24 +132,24 @@ function atKartenHtml(){
     ${S.adminMode&&(atZahl('entfernung')===null||atZahl('entfernung')<3)&&!atJa('faehrt')?'<p class="ga-text" style="margin:12px 0 0"><button class="at-link" onclick="atZuhause()">Das Auto steht gerade zu Hause</button></p>':''}</div>`;
 }
 function renderAuto(){
-  if(window.ST?.fahrt){ app.innerHTML=stFahrtHtml(); return; }
+  if(window.ST?.fahrt){ app.innerHTML=stFahrtHtml(); return; } if(window.BU?.offen){ if(!['bu-p1','bu-p2'].includes(document.activeElement?.id)) app.innerHTML=buHtml(); return; }
   if(!AU_.geladen) atLaden().then(()=>S.screen==='auto'&&renderAuto());
   const da=atHat(), soc=atZahl('ladestand'), rw=atZahl('reichweite'), km=atZahl('kilometer'), rest=atZahl('restzeit'), v12=atZahl('batterie12'), kab=atZahl('kabine'), offen=Object.keys(AT_OFFEN).filter(atJa), [wo]=atWo(), aus=atAusfall();
   const kachel=(i,t,w,s)=>`<div class="b-karte at-wert">${bIcon(i)}<small>${t}</small><b>${E(w)}</b>${s?`<small>${E(s)}</small>`:''}</div>`;
   app.innerHTML=bKopf('Auto',E(da?atR('modell')||'MG':''),{zurueck:'goHome()',rechts:da?`<button class="icon-btn" onclick="atAktualisieren()" ${AU_.tut?'disabled':''} aria-label="Auto jetzt fragen">${bIcon('ti-refresh')}</button>`:''})+`<div class="b-seite">
     ${!AU_.geladen?'<p class="ga-text">Wird geladen …</p>':da?`<div class="at-kopf">${bRing(soc===null?'–':Math.round(soc)+' %',(soc||0)/100,atJa('laedt')?'regel':soc!==null&&soc<20?'heiz':'sensor',104,9,23)}<div><b>${E(wo)}</b><p>${atJa('laedt')?'Lädt'+(rest?', noch '+atDauer(rest):''):atJa('stecker')?'Angesteckt, lädt nicht':rw!==null&&rw>0?atGanz(rw)+' km Reichweite':''}</p>${atStand()?`<small>Stand: ${atStand()}</small>`:''}</div></div>`:''}
-    ${AU_.meldung?`<div class="info-box" role="status">${E(AU_.meldung)}</div>`:''}${aus?`<div class="info-box warn">${da?aus:aus.replace(' Du siehst den letzten Stand.','')}</div>`:''}${atOhneWerte()?'<div class="info-box">Die Anmeldung bei iSMART stimmt, es kamen aber noch keine Werte vom Auto. Prüf in der iSMART-App, ob dieses Konto das Auto sieht.</div>':''}
+    ${da?window.buZeilen?.()||'':''}${AU_.meldung?`<div class="info-box" role="status">${E(AU_.meldung)}</div>`:''}${aus?`<div class="info-box warn">${da?aus:aus.replace(' Du siehst den letzten Stand.','')}</div>`:''}${atOhneWerte()?'<div class="info-box">Die Anmeldung bei iSMART stimmt, es kamen aber noch keine Werte vom Auto. Prüf in der iSMART-App, ob dieses Konto das Auto sieht.</div>':''}
     ${da?(window.stHtml?.()||'')+atKartenHtml()+bUeber('Zustand')+`<div class="b-raster">${atR('verriegelt')===''?'':kachel(atJa('verriegelt')?'ti-lock':'ti-lock-open','Türen',atJa('verriegelt')?'Abgeschlossen':'Nicht abgeschlossen')}${kachel(offen.length?'ti-door':'ti-check','Offen',offen.length?AT_OFFEN[offen[0]]:'Alles zu',offen.length>1?`und ${offen.length-1} weitere`:'')}
-      ${rw!==null&&rw>0?kachel('ti-road','Reichweite',atGanz(rw)+' km'):''}${km!==null&&km>0?kachel('ti-dashboard','Kilometerstand',atGanz(km)+' km'):''}${kab!==null?kachel('ti-temperature','Innenraum',bGrad(kab)):''}${v12?kachel('ti-battery','12-Volt-Batterie',v12.toFixed(1).replace('.',',')+' V',v12<11.8?'niedrig':''):''}</div>`:''}
+      ${rw!==null&&rw>0?kachel('ti-road','Reichweite',atGanz(rw)+' km'):''}${km!==null&&km>0?kachel('ti-dashboard','Kilometerstand',atGanz(km)+' km'):''}${kab!==null?kachel('ti-temperature','Innenraum',bGrad(kab)):''}${v12?kachel('ti-battery','12-Volt-Batterie',v12.toFixed(1).replace('.',',')+' V',window.bu12?.()||''):''}</div>${window.buReifenHtml?.()||''}`:''}
     ${!da&&AU_.wartet&&!AU_.lauf&&Date.now()-AU_.wartet<6e5?'<div class="b-karte" role="status"><b>Angemeldet</b><p class="ga-text" style="margin:6px 0 0">Die ersten Werte kommen gleich, meist in ein bis zwei Minuten.</p></div>':AU_.geladen&&(!da||AU_.setup||AU_.lauf)?atSetupHtml():''}
     ${da&&S.adminMode?`<p class="ga-text"><button class="at-link" onclick="atSetup(${!AU_.setup})">${AU_.setup?'Zugangsdaten ausblenden':'Zugangsdaten ändern'}</button></p>`:''}
-    ${da?'<p class="ga-text">Beim Fahren kommt alle 30 Sekunden ein neuer Stand, beim Parken etwa einmal am Tag. Gespeichert wird nur der letzte Standort.</p>':''}</div>`;
+    ${da?'<p class="ga-text">Beim Fahren kommt alle 30 Sekunden ein neuer Stand, beim Parken etwa einmal am Tag. Vom Standort wird nur der letzte gespeichert.</p>':''}</div>`;
 }
 const atGanz=x=>Math.round(x).toLocaleString('de-DE');
 function atStart(){
   if(!AU_.geladen){ atLaden().then(()=>{ if(atHat()&&S.screen==='dash') atMalen(); }); return; } if(!atHat()) return;
   const [wo,i]=atWo(), soc=atZahl('ladestand'), rw=atZahl('reichweite');
-  return `<button class="b-breit at-start" onclick="goScreen('auto');scrollTo(0,0)">${bFleck('ti-car','sensor')}<span><b>${E(wo)}</b><small>${[soc===null?'':(atJa('laedt')?'Lädt, ':'')+Math.round(soc)+' %',rw?atGanz(rw)+' km':'',atR('verriegelt')!==''&&!atJa('verriegelt')&&!atJa('faehrt')?'nicht abgeschlossen':''].filter(Boolean).join(' · ')}</small></span>${bIcon('ti-chevron-right')}</button>`;
+  return `<button class="b-breit at-start" onclick="goScreen('auto');scrollTo(0,0)">${bFleck('ti-car','sensor')}<span><b>${E(wo)}</b><small>${[soc===null?'':(atJa('laedt')?'Lädt, ':'')+Math.round(soc)+' %',rw?atGanz(rw)+' km':'',atR('verriegelt')!==''&&!atJa('verriegelt')&&!atJa('faehrt')?'nicht abgeschlossen':'',window.buWarnungen?.()[0]?.[0]||''].filter(Boolean).join(' · ')}</small></span>${bIcon('ti-chevron-right')}</button>`;
 }
 FHEM.on('start.karte',atStart);
 // Karte des Geräts in Räumen und unter Geräte
@@ -172,8 +173,8 @@ document.head.appendChild(atStil);
 FHEM.registerScreen({id:'auto',render:()=>{ if(!['at-u','at-p','at-l'].includes(document.activeElement?.id)) renderAuto(); },menu:{where:'settings',icon:'ti-car',farbe:'sensor',label:'Auto',sub:'Standort, Klima und Laden deines MG'}});
 [renderAuto,atVerbinden,atTrennen,atWeg,atAktualisieren,atZuhause,atKarte,atSetup,atKopieren].forEach(f=>{ window[f.name]=f; }); Object.assign(window,{AU_,atR,atZahl,atJa,atMalen,atLaden});
 FHEM.registerFunktion('auto',{
-  async ausschalten(){ if(await gvDa('n.'+AT)){ await atServer(); await gaOk(`attr n.${AT} disable 1`); if(await gvDa('n.AutoFahrt')) await gaOk('attr n.AutoFahrt disable 1'); await gaPerl(`{require Cwd;${AT_ORDNER}if(-d $o){${atRuf('stoppen')}}""}`); await fhemPost('save'); } },
-  async einschalten(){ if(await gvDa('n.'+AT)){ await gaOk(`deleteattr n.${AT} disable`); if(await gvDa('n.AutoFahrt')) await gaOk('deleteattr n.AutoFahrt disable'); await fhemPost('save'); } },
+  async ausschalten(){ if(await gvDa('n.'+AT)){ await atServer(); await gaOk(`attr n.${AT} disable 1`); for(const x of ['n.AutoFahrt','n.AutoBuch']) if(await gvDa(x)) await gaOk(`attr ${x} disable 1`); await gaPerl(`{require Cwd;${AT_ORDNER}if(-d $o){${atRuf('stoppen')}}""}`); await fhemPost('save'); } },
+  async einschalten(){ if(await gvDa('n.'+AT)){ await gaOk(`deleteattr n.${AT} disable`); for(const x of ['n.AutoFahrt','n.AutoBuch']) if(await gvDa(x)) await gaOk(`deleteattr ${x} disable`); await fhemPost('save'); } },
   async entfernen(){ await atWegraeumen(); if(await gvDa(AT)) await gaOk('delete '+AT); if(await gvDa('AutoMQTT')) await gaOk('delete AutoMQTT'); await fhemPost('save'); AU_.d=null; }
 });
-FHEM.on('fest',()=>/^(n\.)?AutoStand$|^n\.AutoFahrt$|^AutoMQTT$/); // Namen, die sich nicht ändern lassen
+FHEM.on('fest',()=>/^(n\.)?AutoStand$|^n\.Auto(Fahrt|Buch)$|^AutoMQTT$/); // Namen, die sich nicht ändern lassen
