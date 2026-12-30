@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "auto",
- "version": "7",
+ "version": "8",
  "braucht": 114,
  "titel": "Auto (MG)",
  "gruppe": "Geräte verbinden",
@@ -15,15 +15,14 @@
   "Heizt die Batterie vor und lädt nur zu den Zeiten, die du festlegst",
   "Ladebuch mit Strecke, Verbrauch und Kosten je Tag und Monat",
   "Warnt bei schwacher 12-Volt-Batterie und falschem Reifendruck, auf Wunsch auch aufs Handy",
+  "Schickt den Ladestand auf Wunsch an den Routenplaner ABRP, den Standort nur, wenn du es einschaltest",
   "Aufschließen geht damit nicht, und unter 20 % Akku bleibt das Klima aus",
   "Merkt sich nur den letzten Standort, keinen Verlauf",
   "Braucht Python 3.12 auf dem Server, das ist ab Debian 13 dabei"
  ],
  "hinweise": [
-  "Neue Seite „Laden und Verbrauch“ mit Kilometern, Ladungen und Kosten",
-  "Reichweite nach deinem eigenen Verbrauch, auch bei Kälte",
-  "Reifendruck, Ladeleistung und Warnung vor schwacher 12-Volt-Batterie",
-  "Meldung aufs Handy, wenn das Auto fertig geladen oder nicht abgeschlossen ist"
+  "Neu: Ladestand und Verbrauch an ABRP senden, mit dem generischen Token aus der ABRP-App",
+  "Standort und Geschwindigkeit bleiben dabei aus, bis du sie einschaltest"
  ],
  "geraete": [],
  "suche": [
@@ -31,7 +30,9 @@
    "s": "mg zs ev ismart saic auto e-auto elektroauto",
    "t": "MG mit iSMART",
    "x": "AutoDash zeigt Standort und Ladestand."
-  }
+  },
+  "abrp",
+  "routenplaner"
  ],
  "nurAufWunsch": true
 }

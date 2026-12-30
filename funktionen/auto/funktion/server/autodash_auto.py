@@ -13,7 +13,10 @@ Befehle, jeweils unter autodash/auto/:
   laden             "an" | "aus"
   ladeplan          "22:00 06:00" | "22:00 06:00 ziel" | "aus"
   ladegrenze        40 bis 100
+  abrp              beliebig: letzten Stand gleich an ABRP senden, falls eingeschaltet
 Antwort unter autodash/auto/antwort: "<Befehl>|ok|<Zeit>|" oder "<Befehl>|fehler|<Zeit>|<Grund>"
+ABRP (A Better Route Planner) bekommt nur etwas, wenn die Datei abrp im Arbeitsordner es sagt:
+  token=…  an=1  ort=0    je eine Zeile; ohne ort=1 gehen weder Standort noch Geschwindigkeit hinaus
 Aufruf:  autodash_auto.py           Dauerbetrieb
          autodash_auto.py pruefen   Anmeldung prüfen und Autos nennen
 """
@@ -33,7 +36,7 @@ KLIMA_LAUF = 10     # so viele Minuten läuft die Klimaanlage, dann schaltet das
 FROST = 3           # Grad, ab hier werden die Scheiben enteist
 # Befehl: (Sekunden Abstand, höchstens so oft in 24 Stunden). "aus" geht immer.
 BEFEHLE = {'klima': (30, 12), 'enteisen': (30, 12), 'batterie': (30, 8), 'laden': (20, 20),
-           'ladeplan': (5, 40), 'ladegrenze': (5, 40)}
+           'ladeplan': (5, 40), 'ladegrenze': (5, 40), 'abrp': (5, 30)}
 WERTE = {
     'drivetrain/soc', 'drivetrain/range', 'drivetrain/mileage', 'drivetrain/charging',
     'drivetrain/chargerConnected', 'drivetrain/remainingChargingTime', 'drivetrain/running',
@@ -70,6 +73,57 @@ def kurzplan(text):
         return ''
 
 
+def abrp_wahl():
+    """Bei jedem Senden neu gelesen, eine Änderung in AutoDash gilt also sofort."""
+    try:
+        with open('abrp', encoding='utf-8') as f:
+            w = dict(z.strip().split('=', 1) for z in f if '=' in z)
+    except OSError:
+        return None
+    return w if w.get('an') == '1' and re.fullmatch(r'[\w-]{20,80}', w.get('token', '')) else None
+
+
+def abrp_einbauen(vehicle):
+    from integrations.abrp.api import AbrpApi, AbrpApiException
+
+    class Abrp(AbrpApi):
+        def __init__(self, schluessel, vin, publisher):
+            super().__init__(schluessel, None)
+            self.vin, self.publisher, self.stand = vin, publisher, None
+            publisher.abrp[vin] = self
+
+        # Standort, Richtung, Höhe und Geschwindigkeit nur auf Wunsch
+        def _AbrpApi__extract_gps_position(self, gps_position):
+            if (abrp_wahl() or {}).get('ort') != '1':
+                return {}
+            return AbrpApi._AbrpApi__extract_gps_position(gps_position)
+
+        async def update_abrp(self, vehicle_status, charge_info):
+            if vehicle_status is not None and charge_info is not None:
+                self.stand = (vehicle_status, charge_info)
+            wahl = abrp_wahl()
+            if not wahl or self.vin != self.publisher.vin:  # bei mehreren Autos das erste
+                return False, 'aus'
+            self.abrp_user_token = wahl['token']
+            grund = ''
+            try:
+                ok, _ = await super().update_abrp(vehicle_status, charge_info)
+                if not ok:
+                    return False, 'unvollständig'
+            except AbrpApiException as e:
+                # Der Text der Ausnahme enthält das Token und bleibt deshalb hier
+                nr = re.search(r'HTTP (\d+) error', str(e))
+                grund = ('ABRP kennt das Token nicht.' if nr and nr[1] in ('400', '401', '403')
+                         else f'ABRP antwortet mit Fehler {nr[1]}.' if nr else 'ABRP ist nicht erreichbar.')
+            except Exception as e:  # noqa: BLE001  ABRP darf die Werte für FHEM nie aufhalten
+                grund = f'Unerwarteter Fehler: {type(e).__name__}'
+            self.publisher._raus('abrp', f'{"fehler" if grund else "ok"}|{time.time():.0f}|{grund}')
+            return not grund, grund or 'ok'
+
+    vehicle.VehicleHandler._VehicleHandler__setup_abrp = (
+        lambda self, config, vin_info: Abrp(config.abrp_api_key, vin_info.vin, self.publisher))
+
+
 def verbinder():
     from publisher.mqtt_publisher import MqttPublisher
 
@@ -88,6 +142,7 @@ def verbinder():
             self.klima_aus = 0   # wann das Auto die Klimaanlage zuletzt abgeschaltet hat
             self.nacheinander = asyncio.Lock()
             self.kann = None
+            self.abrp = {}       # Fahrgestellnummer: Verbindung zu ABRP
 
         def _raus(self, name, payload, *, retain=True, qos=0):
             self._MqttPublisher__background_tasks.spawn(
@@ -291,6 +346,16 @@ def verbinder():
             self.werte['drivetrain/chargingSchedule'] = kurz = kurzplan(json.dumps(plan))
             self._raus('drivetrain/chargingSchedule', kurz)
 
+        async def _abrp(self, _w):
+            a = self.abrp.get(self.vin)
+            if not abrp_wahl():
+                raise Abgelehnt('ABRP ist ausgeschaltet.')
+            if not a or not a.stand:
+                raise Abgelehnt('Noch kein Stand vom Auto. Er geht an ABRP, sobald er da ist.')
+            ok, grund = await a.update_abrp(*a.stand)
+            if not ok:
+                raise Abgelehnt('Vom Auto fehlen gerade Werte.' if grund == 'unvollständig' else grund)
+
         async def _ladegrenze(self, w):
             if 'ziel' not in (self.kann or ''):
                 raise Abgelehnt('Dieses Auto kennt keine Ladegrenze.')
@@ -328,6 +393,8 @@ if __name__ == '__main__':
     os.environ.update(MQTT_TOPIC=THEMA, HA_DISCOVERY_ENABLED='False', MQTT_CLIENT_ID='autodash_auto')
     import mqtt_gateway
     mqtt_gateway.MqttPublisher = verbinder()
+    import handlers.vehicle
+    abrp_einbauen(handlers.vehicle)
     from configuration.parser import process_command_line
     from log_config import setup_logging
     from shutdown import run_until_terminated
