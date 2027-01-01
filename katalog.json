@@ -1,0 +1,633 @@
+{
+ "format": 1,
+ "grundsystem": {
+  "version": "v115",
+  "titel": "Grundsystem v115",
+  "hinweise": [
+   "Der Hinweis „Einige Bereiche fehlen noch“ erscheint nicht mehr fälschlich, wenn AutoDash über Mobilfunk langsam lädt",
+   "„Erneut versuchen“ räumt den Hinweis weg, sobald alles da ist"
+  ],
+  "datei": "grundsystem-v115.zip",
+  "groesse": 613554
+ },
+ "module": [
+  {
+   "id": "anwesenheit",
+   "titel": "Anwesenheit",
+   "version": "4",
+   "geraete": [],
+   "braucht": 78,
+   "brauchtModule": [],
+   "text": "Weiß, wer zu Hause ist, zum Beispiel über die Fritzbox oder das Handy im WLAN",
+   "neu": "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+   "gruppe": "Automatik",
+   "icon": "ti-users",
+   "farbe": "ferien",
+   "seite": "anwesenheit",
+   "kann": [
+    "Erkennt über die Fritzbox, wessen Handy im WLAN ist",
+    "Keine App auf den Handys nötig",
+    "Andere Module und Regeln können darauf reagieren"
+   ],
+   "datei": "funktion-anwesenheit-4.zip",
+   "groesse": 23663
+  },
+  {
+   "id": "auto",
+   "titel": "Auto (MG)",
+   "version": "8",
+   "geraete": [],
+   "braucht": 114,
+   "brauchtModule": [],
+   "text": "Zeigt Standort, Ladestand, Verbrauch und Kosten eines MG mit iSMART-App, heizt ihn vor und plant das Laden",
+   "neu": "Neu: Ladestand und Verbrauch an ABRP senden, mit dem generischen Token aus der ABRP-App",
+   "gruppe": "Geräte verbinden",
+   "icon": "ti-car",
+   "farbe": "sensor",
+   "seite": "auto",
+   "kann": [
+    "Standort, Ladestand, Reichweite und ob das Auto abgeschlossen ist",
+    "Heizt oder kühlt den Innenraum vor regelmäßigen und einzelnen Fahrten, bei Frost mit Enteisen",
+    "Heizt die Batterie vor und lädt nur zu den Zeiten, die du festlegst",
+    "Ladebuch mit Strecke, Verbrauch und Kosten je Tag und Monat",
+    "Warnt bei schwacher 12-Volt-Batterie und falschem Reifendruck, auf Wunsch auch aufs Handy",
+    "Schickt den Ladestand auf Wunsch an den Routenplaner ABRP, den Standort nur, wenn du es einschaltest",
+    "Aufschließen geht damit nicht, und unter 20 % Akku bleibt das Klima aus",
+    "Merkt sich nur den letzten Standort, keinen Verlauf",
+    "Braucht Python 3.12 auf dem Server, das ist ab Debian 13 dabei"
+   ],
+   "suche": [
+    {
+     "s": "mg zs ev ismart saic auto e-auto elektroauto",
+     "t": "MG mit iSMART",
+     "x": "AutoDash zeigt Standort und Ladestand."
+    },
+    "abrp",
+    "routenplaner"
+   ],
+   "nurAufWunsch": true,
+   "datei": "funktion-auto-8.zip",
+   "groesse": 105561
+  },
+  {
+   "id": "ferienplaner",
+   "titel": "Ferienplaner",
+   "version": "7",
+   "geraete": [
+    "shutter",
+    "thermostat"
+   ],
+   "braucht": 109,
+   "brauchtModule": [
+    "zeitplaene"
+   ],
+   "text": "Wechselt Heiz- und Rollladenpläne in den Schulferien, an Feiertagen und im Urlaub",
+   "neu": "Arbeitet mit dem neuen Modul „Zeitpläne“ zusammen",
+   "gruppe": "Automatik",
+   "icon": "ti-beach",
+   "farbe": "ferien",
+   "seite": "ferienmodus",
+   "kann": [
+    "Eigene Pläne für Ferien und für Zeiten, in denen ihr verreist",
+    "Schaltet zu Beginn und Ende von selbst um",
+    "Einmal eintragen, dann läuft es"
+   ],
+   "datei": "funktion-ferienplaner-7.zip",
+   "groesse": 57322
+  },
+  {
+   "id": "funk",
+   "titel": "Funkgeräte",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "HomeMatic, MAX!, EnOcean, Z-Wave, Somfy und Funksteckdosen anlernen",
+   "neu": "Funkgeräte Schritt für Schritt anlernen, Zustand der Funksticks sehen",
+   "gruppe": "Geräte verbinden",
+   "icon": "ti-antenna",
+   "farbe": "sensor",
+   "seite": "geraete",
+   "kann": [
+    "Lernt HomeMatic, MAX!, EnOcean und Z-Wave Schritt für Schritt an",
+    "Legt Somfy-Motoren und Funksteckdosen an",
+    "Zeigt, ob deine Funksticks arbeiten"
+   ],
+   "noetig": [
+    {
+     "wenn": ":(CUL|CUL_MAX|TCM|ZWDongle|SIGNALduino|HMUARTLGW|HMLAN)$",
+     "grund": "Du hast einen Funkstick"
+    },
+    {
+     "leer": true,
+     "grund": "Damit du Geräte verbinden kannst"
+    }
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": ":(CUL|CUL_MAX|TCM|ZWDongle|SIGNALduino|HMUARTLGW|HMLAN)$"
+   },
+   "bereich": "geraete",
+   "suche": [
+    {
+     "s": "homematic hm-",
+     "t": "HomeMatic (Funk)",
+     "x": "Braucht einen Funkstick für 868 MHz."
+    },
+    {
+     "s": "max eq-3 eq3 cube",
+     "t": "MAX!-Heizkörperthermostat",
+     "x": "Braucht einen Funkstick für 868 MHz."
+    },
+    {
+     "s": "enocean eltako",
+     "t": "EnOcean",
+     "x": "Braucht einen EnOcean-Stick."
+    },
+    {
+     "s": "z-wave zwave fibaro",
+     "t": "Z-Wave",
+     "x": "Braucht einen Z-Wave-Stick."
+    },
+    {
+     "s": "somfy rts",
+     "t": "Somfy RTS",
+     "x": "Braucht einen Funkstick für 433 MHz."
+    },
+    {
+     "s": "intertechno brennenstuhl steckdose funksteckdose",
+     "t": "Intertechno und ähnliche Funksteckdosen",
+     "x": "Brauchen einen Funkstick für 433 MHz."
+    }
+   ],
+   "datei": "funktion-funk-1.zip",
+   "groesse": 35784
+  },
+  {
+   "id": "hallo",
+   "titel": "Hallo Welt",
+   "version": "1",
+   "geraete": [],
+   "braucht": 112,
+   "brauchtModule": [],
+   "text": "Ein kleines Beispiel für eigene Module",
+   "neu": "Erste Fassung",
+   "gruppe": "Beispiele",
+   "icon": "ti-puzzle",
+   "farbe": "sensor",
+   "seite": "hallo",
+   "kann": [
+    "Zeigt eine eigene Seite",
+    "Liest Geräte aus FHEM"
+   ],
+   "datei": "funktion-hallo-1.zip",
+   "groesse": 1402
+  },
+  {
+   "id": "heizabsenkung",
+   "titel": "Heizung bei Abwesenheit",
+   "version": "3",
+   "geraete": [
+    "thermostat"
+   ],
+   "braucht": 79,
+   "brauchtModule": [
+    "anwesenheit"
+   ],
+   "text": "Senkt Räume ab, solange niemand da ist, und heizt zur Rückkehr wieder",
+   "neu": "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+   "gruppe": "Heizung",
+   "icon": "ti-temperature-minus",
+   "farbe": "heiz",
+   "seite": "heizabsenkung",
+   "kann": [
+    "Senkt Räume ab, sobald niemand mehr da ist",
+    "Einzelne Räume lassen sich einer Person zuordnen",
+    "Heizt rechtzeitig zur üblichen Rückkehr wieder auf"
+   ],
+   "datei": "funktion-heizabsenkung-3.zip",
+   "groesse": 30748
+  },
+  {
+   "id": "heizkomfort",
+   "titel": "Komfort-Knopf",
+   "version": "2",
+   "geraete": [
+    "thermostat"
+   ],
+   "braucht": 79,
+   "brauchtModule": [],
+   "text": "Ein Tipp heizt den Raum eine Stunde länger auf deine Komfort-Temperatur",
+   "neu": "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+   "gruppe": "Heizung",
+   "icon": "ti-flame",
+   "farbe": "heiz",
+   "seite": "",
+   "kann": [
+    "Ein Knopf auf jeder Thermostatkarte",
+    "Jeder Tipp heizt eine Stunde länger",
+    "Danach gilt wieder der Heizplan"
+   ],
+   "datei": "funktion-heizkomfort-2.zip",
+   "groesse": 13117
+  },
+  {
+   "id": "heizungslernen",
+   "titel": "Heizung lernen",
+   "version": "7",
+   "geraete": [
+    "thermostat"
+   ],
+   "braucht": 104,
+   "brauchtModule": [],
+   "text": "Lernt, wie schnell Räume warm werden, und heizt rechtzeitig vor",
+   "neu": "Nennt dem Modul „Verlauf“ das Relais der Fußbodenheizung, damit auch dort Heizzeiten erscheinen",
+   "gruppe": "Heizung",
+   "icon": "ti-school",
+   "farbe": "heiz",
+   "seite": "heizungslernen",
+   "kann": [
+    "Misst je Raum, wie lange ein Grad dauert und wie schnell er auskühlt",
+    "Heizt rechtzeitig vor, damit es zur Schaltzeit warm ist",
+    "Rechnet auf Wunsch die Sonne ein und heizt dann vorher weniger",
+    "Zeigt, ob die Heizkurve passt"
+   ],
+   "datei": "funktion-heizungslernen-7.zip",
+   "groesse": 44901
+  },
+  {
+   "id": "kalender",
+   "titel": "Kalender",
+   "version": "4",
+   "geraete": [],
+   "braucht": 92,
+   "brauchtModule": [],
+   "text": "Zeigt und bearbeitet Termine aus Nextcloud und anderen Kalendern",
+   "neu": "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+   "gruppe": "Information",
+   "icon": "ti-calendar",
+   "farbe": "licht",
+   "seite": "kalender",
+   "kann": [
+    "Zeigt Termine aus Nextcloud und Google",
+    "Termine in Nextcloud anlegen und ändern",
+    "Tages-, Wochen- und Monatsansicht"
+   ],
+   "datei": "funktion-kalender-4.zip",
+   "groesse": 91694
+  },
+  {
+   "id": "meldungen",
+   "titel": "Benachrichtigungen",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Schickt dir Hinweise aufs Handy",
+   "neu": "Nachrichten aufs Handy, wenn zu Hause etwas passiert",
+   "gruppe": "Information",
+   "icon": "ti-bell",
+   "farbe": "regel",
+   "seite": "benachrichtigungen",
+   "kann": [
+    "Nachricht aufs Handy, wenn zu Hause etwas passiert",
+    "Du wählst, worüber du informiert wirst"
+   ],
+   "noetig": [
+    {
+     "wenn": "^Benachrichtigungen",
+     "grund": "Deine Benachrichtigungen sind in FHEM schon eingerichtet"
+    }
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": "^Benachrichtigungen"
+   },
+   "datei": "funktion-meldungen-1.zip",
+   "groesse": 6394
+  },
+  {
+   "id": "regeln",
+   "titel": "Regeln",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Wenn etwas passiert, etwas anderes tun: Bewegung, Taster, Uhrzeit, Messwert",
+   "neu": "Regeln zusammenstellen und ändern, ohne FHEM-Befehle",
+   "gruppe": "Automatik",
+   "icon": "ti-git-branch",
+   "farbe": "regel",
+   "seite": "regeln",
+   "kann": [
+    "Bewegung, Taster, Uhrzeit oder Messwert lösen etwas aus",
+    "Zusammenstellen ohne FHEM-Befehle",
+    "Vorhandene Regeln aus FHEM werden mit angezeigt"
+   ],
+   "noetig": [
+    {
+     "wenn": "^(?!n\\.|initialUsbCheck).*:(notify|DOIF)$",
+     "grund": "In FHEM gibt es schon Regeln"
+    }
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": ""
+   },
+   "datei": "funktion-regeln-1.zip",
+   "groesse": 39412
+  },
+  {
+   "id": "sonnenschutz",
+   "titel": "Sonnenschutz",
+   "version": "2",
+   "geraete": [
+    "shutter"
+   ],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Fährt Rollläden bei Sonne und Hitze herunter und danach wieder hoch",
+   "neu": "Alles zum Sonnenschutz steckt jetzt in diesem Modul, das Grundsystem kommt ohne aus",
+   "gruppe": "Automatik",
+   "icon": "ti-sun",
+   "farbe": "licht",
+   "seite": "sonnenschutz",
+   "kann": [
+    "Fährt Rollläden herunter, wenn Sonne und Hitze zusammenkommen",
+    "Einstellbar je Fassade und je Raum",
+    "Wer einen Rollladen von Hand fährt, behält recht"
+   ],
+   "noetig": [
+    {
+     "wenn": "^Sonnenschutz",
+     "grund": "Dein Sonnenschutz ist in FHEM schon eingerichtet"
+    }
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": "Sonnenschutz"
+   },
+   "datei": "funktion-sonnenschutz-2.zip",
+   "groesse": 76088
+  },
+  {
+   "id": "sturmschutz",
+   "titel": "Sturmschutz",
+   "version": "2",
+   "geraete": [
+    "shutter"
+   ],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Fährt ausgewählte Rollläden bei Sturm hoch und hält sie oben, bis er vorbei ist",
+   "neu": "Zeigt den Wind und deine Grenze klarer an, statt nur „Kein Sturm“ zu melden",
+   "gruppe": "Automatik",
+   "icon": "ti-wind",
+   "farbe": "regel",
+   "seite": "sturmschutz",
+   "kann": [
+    "Fährt die Rollläden hoch, die du auswählst, auch schon kurz vor dem Sturm",
+    "Hält sie oben, auch wenn ein Zeitplan oder der Sonnenschutz sie schließen will",
+    "Auf Wunsch nachts nicht, und danach wieder zu, was vorher zu war",
+    "Wind vom Wetterdienst oder vom eigenen Windmesser"
+   ],
+   "suche": [
+    "sturm",
+    "wind",
+    "böen",
+    "raffstore",
+    "jalousie",
+    "markise"
+   ],
+   "datei": "funktion-sturmschutz-2.zip",
+   "groesse": 22124
+  },
+  {
+   "id": "tagesablauf",
+   "titel": "Heizen nach Tagesablauf",
+   "version": "2",
+   "geraete": [
+    "thermostat"
+   ],
+   "braucht": 104,
+   "brauchtModule": [
+    "heizabsenkung"
+   ],
+   "text": "Ersetzt Absenkzeiten am Tag durch Anwesenheit. Fest sind nur Aufstehen und Schlafen",
+   "neu": "Schützt die eigenen Einträge in FHEM selbst vor dem Umbenennen",
+   "gruppe": "Heizung",
+   "icon": "ti-sunrise",
+   "farbe": "heiz",
+   "seite": "tagesablauf",
+   "kann": [
+    "Du legst nur fest, wann ihr aufsteht und schlafen geht",
+    "Tagsüber entscheidet, ob jemand da ist",
+    "Dein bisheriger Heizplan wird gesichert und lässt sich zurückholen"
+   ],
+   "datei": "funktion-tagesablauf-2.zip",
+   "groesse": 21854
+  },
+  {
+   "id": "umzug",
+   "titel": "Umzug",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Zieht FHEM samt AutoDash auf einen anderen Server um",
+   "neu": "FHEM auf einen anderen Server umziehen, geprüft und mit Rückweg",
+   "gruppe": "System",
+   "icon": "ti-server-bolt",
+   "farbe": "grau",
+   "seite": "umzug",
+   "kann": [
+    "Packt FHEM samt AutoDash und zieht es auf einen anderen Server",
+    "Prüft vorher, ob alles da ist",
+    "Geht etwas schief, läuft der alte Server weiter"
+   ],
+   "nurAufWunsch": true,
+   "datei": "funktion-umzug-1.zip",
+   "groesse": 60487
+  },
+  {
+   "id": "verlauf",
+   "titel": "Verlauf",
+   "version": "5",
+   "geraete": [],
+   "braucht": 81,
+   "brauchtModule": [],
+   "text": "Zeichnet Messwerte auf und zeigt sie als Kurven",
+   "neu": "Heizzeiten auf der Heizungskarte: wann heute und gestern geheizt wurde, als Zeitleiste",
+   "gruppe": "Information",
+   "icon": "ti-chart-line",
+   "farbe": "sensor",
+   "seite": "verlauf",
+   "kann": [
+    "Kurven für Temperatur, Feuchte und andere Messwerte",
+    "Heizzeiten je Raum als Zeitleiste, heute und gestern",
+    "Direkt auf der Seite eines Geräts",
+    "Liest vorhandene FHEM-Protokolle ein"
+   ],
+   "datei": "funktion-verlauf-5.zip",
+   "groesse": 64067
+  },
+  {
+   "id": "werkzeuge",
+   "titel": "Werkzeugkasten",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Für Fortgeschrittene: Protokolle, fhem.cfg, Serverdaten, FHEM-Befehle",
+   "neu": "Protokolle, fhem.cfg, Serverdaten, Mail und FHEM-Befehle an einem Ort",
+   "gruppe": "System",
+   "icon": "ti-tool",
+   "farbe": "grau",
+   "seite": "admin",
+   "kann": [
+    "Protokolle, fhem.cfg und Serverdaten",
+    "FHEM-Befehle direkt eingeben",
+    "Für alle, die FHEM kennen"
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": ""
+   },
+   "datei": "funktion-werkzeuge-1.zip",
+   "groesse": 63833
+  },
+  {
+   "id": "wetter",
+   "titel": "Wetter",
+   "version": "7",
+   "geraete": [],
+   "braucht": 77,
+   "brauchtModule": [],
+   "text": "Vorhersage und Warnungen für deinen Ort",
+   "neu": "In der Wochenübersicht steht bei jedem Tag das Datum",
+   "gruppe": "Information",
+   "icon": "ti-cloud",
+   "farbe": "sensor",
+   "seite": "wetter",
+   "kann": [
+    "Bericht für sieben Tage, jeder Tag stundengenau",
+    "Eigene Messwerte von draußen daneben",
+    "Auf Wunsch spiegelt der Hintergrund das Wetter"
+   ],
+   "datei": "funktion-wetter-7.zip",
+   "groesse": 52758
+  },
+  {
+   "id": "wlan",
+   "titel": "WLAN-Geräte",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Shelly, Tasmota, Zigbee2MQTT und Bluetooth-Sensoren verbinden",
+   "neu": "Shelly über seine Adresse oder MQTT, Tasmota, Zigbee2MQTT und Bluetooth-Sensoren verbinden",
+   "gruppe": "Geräte verbinden",
+   "icon": "ti-wifi",
+   "farbe": "sensor",
+   "seite": "geraete",
+   "kann": [
+    "Findet Shellys im WLAN und bindet sie direkt ein",
+    "Tasmota und Zigbee2MQTT über MQTT",
+    "Bluetooth-Sensoren über einen Shelly"
+   ],
+   "noetig": [
+    {
+     "wenn": ":(Shelly|MQTT2_SERVER|MQTT2_DEVICE)$",
+     "grund": "Du hast Geräte im WLAN"
+    },
+    {
+     "leer": true,
+     "grund": "Damit du Geräte verbinden kannst"
+    }
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": ":(Shelly|MQTT2_SERVER|MQTT2_DEVICE)$"
+   },
+   "bereich": "geraete",
+   "suche": [
+    {
+     "s": "shelly blu bluetooth bthome",
+     "t": "Shelly, auch mit Bluetooth-Sensoren",
+     "x": "AutoDash bindet ihn direkt über das WLAN ein."
+    },
+    {
+     "s": "tasmota nous sonoff delock athom gosund blitzwolf",
+     "t": "WLAN-Gerät mit Tasmota",
+     "x": "Klappt, wenn auf dem Gerät die freie Software Tasmota läuft."
+    },
+    {
+     "s": "zigbee ikea tradfri aqara osram ledvance innr",
+     "t": "Zigbee-Gerät",
+     "x": "Braucht einen Zigbee-Stick und das Programm Zigbee2MQTT."
+    }
+   ],
+   "datei": "funktion-wlan-1.zip",
+   "groesse": 48421
+  },
+  {
+   "id": "zeitplaene",
+   "titel": "Zeitpläne",
+   "version": "1",
+   "geraete": [
+    "shutter",
+    "thermostat"
+   ],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "Heizung und Rollläden nach Uhrzeit, Wochenplan und Sonne",
+   "neu": "Wochenpläne für Heizung und Rollläden ansehen, ändern und kopieren",
+   "gruppe": "Automatik",
+   "icon": "ti-calendar-time",
+   "farbe": "rollo",
+   "seite": "zeitplaene",
+   "kann": [
+    "Wochenpläne für Heizung und Rollläden an einem Ort",
+    "Schaltzeiten ändern und auf andere Tage kopieren",
+    "Rollläden nach Uhrzeit oder Sonnenstand fahren"
+   ],
+   "noetig": [
+    {
+     "geraete": true,
+     "grund": "Damit Heizung und Rollläden nach Uhrzeit laufen"
+    }
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": ""
+   },
+   "datei": "funktion-zeitplaene-1.zip",
+   "groesse": 73905
+  },
+  {
+   "id": "zugang",
+   "titel": "Von unterwegs",
+   "version": "1",
+   "geraete": [],
+   "braucht": 109,
+   "brauchtModule": [],
+   "text": "AutoDash außerhalb des Heimnetzes nutzen, verschlüsselt und mit Anmeldung",
+   "neu": "Eigene Adresse mit Anmeldung für AutoDash von unterwegs",
+   "gruppe": "System",
+   "icon": "ti-world",
+   "farbe": "grau",
+   "seite": "aussen",
+   "kann": [
+    "Eigene Adresse mit Verschlüsselung und Anmeldung",
+    "Ein Assistent führt durch Router und Zertifikat",
+    "Zugänge für mehrere Personen"
+   ],
+   "bisher": {
+    "bis": 108,
+    "wenn": "^AutoDash_Config aussen$"
+   },
+   "datei": "funktion-zugang-1.zip",
+   "groesse": 105956
+  }
+ ]
+}
