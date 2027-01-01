@@ -9,7 +9,7 @@ Oberfläche für [FHEM](https://fhem.de), gemacht für Handy und Tablet. Ziel is
 - Funkgeräte anlernen: HomeMatic, MAX!, EnOcean, Z-Wave, Somfy und Funksteckdosen
 - Bluetooth-Sensoren (Shelly BLU, BTHome) über einen Shelly als Empfänger
 - Wochenpläne für Heizkörper, mit Vorlagen und Übernahme von anderen Geräten
-- Zeitsteuerung und Sonnenschutz für Rollläden
+- Zeitsteuerung, Sonnenschutz und Sturmschutz für Rollläden
 - Push-Nachrichten über ntfy
 - Updates für Dashboard, Funktionen und FHEM über das Dashboard selbst
 
