@@ -1,7 +1,7 @@
 {
  "art": "funktion",
  "id": "sturmschutz",
- "version": "1",
+ "version": "2",
  "braucht": 109,
  "titel": "Sturmschutz",
  "gruppe": "Automatik",
@@ -12,12 +12,12 @@
  "kann": [
   "Fährt die Rollläden hoch, die du auswählst, auch schon kurz vor dem Sturm",
   "Hält sie oben, auch wenn ein Zeitplan oder der Sonnenschutz sie schließen will",
-  "Auf Wunsch nachts nicht, und danach zurück in die alte Stellung",
+  "Auf Wunsch nachts nicht, und danach wieder zu, was vorher zu war",
   "Wind vom Wetterdienst oder vom eigenen Windmesser"
  ],
  "hinweise": [
-  "Fährt ausgewählte Rollläden bei Sturm hoch und hält sie oben",
-  "Die Windstärke, ab der das passiert, stellst du selbst ein"
+  "Zeigt den Wind und deine Grenze klarer an, statt nur „Kein Sturm“ zu melden",
+  "Verständlicher erklärt, was nach dem Sturm passiert"
  ],
  "geraete": [
   "shutter"
